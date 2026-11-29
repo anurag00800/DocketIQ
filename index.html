@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocketIQ – Legal-aid triage &amp; dynamic cause lists</title>
+<meta name="description" content="DocketIQ: legal-aid case triage and dynamic cause-list scheduling for Odisha's district courts. TechXpress 2026, TX-LAW-01.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Oriya:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14213D;--ink2:#1E2E52;--ink3:#2A3D66;--gold:#E0A526;--gold2:#FFF3D6;--teal:#0F766E;--red:#C2410C;--red2:#FDE7DC;--amb:#B45309;--amb2:#FEF3C7;--grn:#15803D;--grn2:#DCFCE7;--bg:#F4F5F8;--bd:#DFE3EA;--mute:#5E6B82;--card:#fff}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{font:15px/1.5 Inter,"Noto Sans Oriya",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit}
+header{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff}
+.hbar{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;color:#fff;text-decoration:none;letter-spacing:-.4px}.brand i{color:var(--gold);font-style:normal}
+.sub2{color:#AFBAD0;font-size:12.5px;line-height:1.3}.sub2 b{color:#fff;font-weight:600}
+.hright{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select.cx{background:var(--ink2);color:#fff;border:1px solid var(--ink3);border-radius:10px;padding:7px 10px}
+nav{display:flex;gap:2px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:#AFBAD0;text-decoration:none;padding:10px 12px;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:#fff;border-bottom-color:var(--gold)}
+main{max-width:1280px;margin:0 auto;padding:20px 18px 40px}
+.view{display:none}.view.on{display:block}
+h1{font-size:clamp(30px,4vw,48px);line-height:1.06;letter-spacing:-1.4px;margin:0 0 14px}
+h2{font-size:20px;margin:0 0 4px;letter-spacing:-.3px}h3{font-size:15px;margin:0}
+.sub{color:var(--mute);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;text-decoration:none;min-height:42px}
+.btn.p{background:var(--ink);color:#fff}.btn.g{background:var(--gold);color:var(--ink)}.btn.o{background:#fff;border:1px solid var(--bd);color:var(--ink)}.btn.r{background:var(--red2);color:var(--red)}.btn.s{min-height:34px;padding:6px 11px;font-size:13.5px}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:#EEF1F6;color:var(--ink);white-space:nowrap}
+.u-hi{background:var(--red2);color:var(--red)}.u-md{background:var(--amb2);color:var(--amb)}.u-lo{background:#E0F2FE;color:#075985}.ok{background:var(--grn2);color:var(--grn)}.gold{background:var(--gold2);color:#8A5A00}
+.notice{background:var(--gold2);border:1px solid #F3D38A;color:#6B4600;border-radius:10px;padding:8px 12px;font-size:13px}
+/* overview */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;background:var(--ink);color:#fff;border-radius:20px;padding:clamp(22px,4vw,42px);align-items:center}
+.hero p{color:#C3CCDD;font-size:16.5px;max-width:560px}
+.tag{display:inline-block;background:var(--ink2);border:1px solid var(--ink3);color:#F7D98A;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--ink2);border:1px solid var(--ink3);border-radius:14px;padding:14px}.stat b{display:block;font-size:30px;color:var(--gold);letter-spacing:-.5px}.stat span{color:#C3CCDD;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.step{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px}.step b{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--ink);align-items:center;justify-content:center;margin-bottom:8px}
+.step p{margin:4px 0 0;color:var(--mute);font-size:13.5px}
+/* register */
+.reg{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}
+label.f{display:block;font-weight:600;font-size:13.5px;margin:10px 0 4px}
+.in{width:100%;border:1px solid #CBD2DE;border-radius:10px;padding:10px;background:#fff}
+textarea.in{min-height:96px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:999px;padding:6px 11px;font-size:13.5px;cursor:pointer;background:#fff}
+.chk input{accent-color:var(--ink)}
+details{margin-top:12px;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:#FAFBFD}summary{cursor:pointer;font-weight:700}
+.prev{position:sticky;top:120px}
+.score{display:flex;align-items:center;gap:14px}
+.ring{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex:none}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:14px;margin-top:12px}.kv span{color:var(--mute)}
+.why{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+/* board */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .sp{flex:1}
+.board{background:#fff;border:1px solid var(--bd);border-radius:14px;overflow-x:auto}
+.bgrid{min-width:980px;position:relative}
+.bhead{display:grid;grid-template-columns:130px 1fr;border-bottom:1px solid var(--bd);position:sticky;top:0;background:#fff;z-index:2}
+.ticks{position:relative;height:32px}.ticks span{position:absolute;top:8px;font-size:12px;color:var(--mute);transform:translateX(-50%)}
+.lane{display:grid;grid-template-columns:130px 1fr;border-bottom:1px solid #EEF1F6;min-height:78px}
+.lname{padding:10px 12px;font-weight:700;font-size:14px;border-right:1px solid var(--bd);background:#FAFBFD}.lname small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+.ltrack{position:relative;background-image:linear-gradient(90deg,#F1F3F7 1px,transparent 1px);background-size:calc(100%/12) 100%}
+.lunch{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#F5F6F9,#F5F6F9 6px,#ECEEF3 6px,#ECEEF3 12px);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mute);font-weight:600}
+.blk{position:absolute;top:8px;bottom:8px;border-radius:8px;padding:4px 6px;font-size:11.5px;line-height:1.25;overflow:hidden;cursor:pointer;border:1.5px solid;text-align:left;color:var(--ink)}
+.blk b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.blk.hi{background:#FFE4D6;border-color:#F08A5D}.blk.md{background:#FEF0C7;border-color:#E9B949}.blk.lo{background:#E3F0FF;border-color:#8DB8EA}
+.blk.done{background:#E7F6EC;border-color:#7CC796}.blk.adj{background:#F1F1F1;border-color:#BDBDBD;color:#777;text-decoration:line-through}
+.blk .buf{position:absolute;right:0;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.05),rgba(0,0,0,.05) 3px,transparent 3px,transparent 6px)}
+.blk.moved{box-shadow:0 0 0 3px var(--gold)}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:1}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:10px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
+.log{margin-top:12px;display:grid;gap:6px}
+.logi{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--gold);border-radius:10px;padding:8px 12px;font-size:13.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ovf{margin-top:14px}
+.ovf table,.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #EEF1F6;white-space:nowrap}th{color:var(--mute);font-weight:600;font-size:12.5px}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+/* drawer */
+.dim{position:fixed;inset:0;background:rgba(20,33,61,.45);z-index:40;display:none}.dim.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;z-index:41;transform:translateX(100%);transition:transform .2s;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.2)}
+.drawer.on{transform:none}
+.dh{background:var(--ink);color:#fff;padding:16px 18px}.db{padding:16px 18px}
+.sms{background:#F0FDF9;border:1px solid #A7E7D7;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.sms small{display:block;font-weight:700;color:var(--teal);margin-bottom:2px}
+/* litigant */
+.litg{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start}
+.phone{background:#fff;border:11px solid #1B2335;border-radius:38px;min-height:700px;box-shadow:0 20px 50px rgba(20,33,61,.25);overflow:hidden}
+.notch{height:22px;width:130px;margin:0 auto;background:#1B2335;border-radius:0 0 14px 14px}
+.pb{padding:14px 16px}
+.lt{background:var(--ink);color:#fff;border-radius:16px;padding:16px}.lt small{color:#AFBAD0;display:block}.lt b{font-size:26px;color:var(--gold);display:block;letter-spacing:-.5px}
+.lrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #EEF1F6;padding:10px 0;font-size:14.5px}.lrow span{color:var(--mute)}
+.langs{display:flex;background:#EEF1F6;border-radius:10px;padding:3px;margin:12px 0}.langs button{flex:1;border:0;background:transparent;border-radius:8px;padding:6px;font-weight:700;cursor:pointer;color:var(--mute)}.langs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* insights */
+.cmp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.cmp .card b{font-size:13px;color:var(--mute);font-weight:600;display:block}
+.vs{display:flex;align-items:flex-end;gap:10px;margin-top:8px}
+.vs div{flex:1}.vs small{display:block;font-size:12px;color:var(--mute)}.vs strong{font-size:26px;letter-spacing:-.5px}
+.bar2{height:8px;border-radius:4px;background:#EEF1F6;margin-top:6px;overflow:hidden}.bar2 span{display:block;height:100%}
+.hb{display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;font-size:13.5px;margin:7px 0}.hb .t{height:12px;background:#EEF1F6;border-radius:6px;overflow:hidden}.hb .t span{display:block;height:100%;background:var(--ink)}.hb b{text-align:right}
+footer{color:var(--mute);font-size:12.5px;text-align:center;padding:6px 18px 28px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw}
+.toast.on{opacity:1}
+@media(max-width:980px){.hero,.reg,.litg,.two{grid-template-columns:1fr}.steps,.cmp{grid-template-columns:1fr 1fr}.prev{position:static}.phone{max-width:380px;margin:0 auto;width:100%}}
+@media(max-width:560px){.sub2{display:none}.steps,.cmp,.stats{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 56px}}
+@media print{header,footer,.toolbar,.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <a class="brand" href="#overview" aria-label="DocketIQ home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="20" height="24" rx="3" fill="none" stroke="#E0A526" stroke-width="2.6"/><path d="M8 11h10M8 16h10M8 21h6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="22" r="6" fill="#E0A526"/><path d="M21.5 22l2 2 3.5-4" stroke="#14213D" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <span>Docket<i>IQ</i></span></a>
+    <div class="sub2"><b>District Legal Services desk</b><br>TX-LAW-01 · demo data</div>
+    <div class="hright">
+      <label class="sub2" for="cx" style="display:block">Court complex</label>
+      <select id="cx" class="cx"><option value="BBSR">Bhubaneswar (Khurda)</option><option value="CTC">Cuttack</option></select>
+    </div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#overview" data-v="overview">Overview</a>
+    <a href="#register" data-v="register">Register case</a>
+    <a href="#list" data-v="list">Today's cause list</a>
+    <a href="#litigant" data-v="litigant">Litigant view</a>
+    <a href="#insights" data-v="insights">Insights</a>
+  </nav>
+</header>
+
+<main>
+<!-- OVERVIEW -->
+<section class="view" id="v-overview">
+  <div class="hero">
+    <div>
+      <span class="tag">SOA TechXpress 2026 · TX-LAW-01 · Law</span>
+      <h1>Urgent legal-aid cases first. A cause list that fits the real day.</h1>
+      <p>DocketIQ triages every legal-aid case by urgency (custody days, BNSS Section 479 eligibility, vulnerable groups), then builds a daily cause list with realistic hearing times, parallel courtrooms and clash-free advocates. When the day changes, it re-plans in one click.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><a class="btn g" href="#list">Open today's cause list</a><a class="btn o" href="#register">Register a case</a></div>
+    </div>
+    <div class="stats" id="heroStats"></div>
+  </div>
+  <div class="steps">
+    <div class="step"><b>1</b><h3>Register</h3><p>Describe the case in plain words. DocketIQ detects the case type and asks only what matters.</p></div>
+    <div class="step"><b>2</b><h3>Triage</h3><p>An urgency score with the reasons shown: custody, BNSS 479, SC/ST, BPL, woman/child/senior, case age.</p></div>
+    <div class="step"><b>3</b><h3>Schedule</h3><p>Hearing time by case type, buffers, courtrooms in parallel, advocate matched by skill and workload.</p></div>
+    <div class="step"><b>4</b><h3>Re-plan &amp; track</h3><p>Overrun or advocate absent? Re-plan instantly. SMS in Odia/English, hearing outcomes and fairness tracked.</p></div>
+  </div>
+  <div class="notice">DocketIQ is decision support. The presiding judge decides the final list; every manual change is logged with a reason.</div>
+</section>
+
+<!-- REGISTER -->
+<section class="view" id="v-register">
+  <div class="reg">
+    <div class="card">
+      <h2>Register a legal-aid case</h2>
+      <p class="sub">Step 1 is all most people need. DocketIQ fills in the rest and you can correct it.</p>
+      <label class="f" for="rName">Litigant name</label>
+      <input id="rName" class="in" placeholder="e.g. Sushila Nayak" autocomplete="off">
+      <label class="f" for="rText">What happened? (plain words)</label>
+      <textarea id="rText" class="in" placeholder="e.g. My son has been in jail for 11 months waiting for bail in a theft case, we cannot afford a lawyer"></textarea>
+      <div class="row2">
+        <div><label class="f" for="rType">Case type (auto-detected)</label><select id="rType" class="in"></select></div>
+        <div><label class="f" for="rCust">Days in custody</label><input id="rCust" class="in" type="number" min="0" value="0"></div>
+      </div>
+      <details id="more"><summary>More details (improves the urgency score)</summary>
+        <div class="row2">
+          <div><label class="f" for="rMax">Max sentence for the offence (years)</label><input id="rMax" class="in" type="number" min="0" value="0"></div>
+          <div><label class="f" for="rAge">Case pending since (months)</label><input id="rAge" class="in" type="number" min="0" value="2"></div>
+        </div>
+        <label class="f">Applies to the litigant</label>
+        <div class="chips" id="rFlags"></div>
+        <label class="f" for="rLong">Hearing expected to be long?</label>
+        <select id="rLong" class="in"><option value="0">No, normal hearing</option><option value="1">Yes (evidence / cross-examination)</option></select>
+      </details>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn p" id="rGo">Register &amp; schedule</button><button class="btn o" id="rEx">Fill an example</button></div>
+    </div>
+    <div class="card prev" id="prev"></div>
+  </div>
+</section>
+
+<!-- CAUSE LIST -->
+<section class="view" id="v-list">
+  <div class="toolbar">
+    <div><h2 id="listTitle">Today's cause list</h2><div class="sub" id="listSub" style="margin:0"></div></div>
+    <span class="sp"></span>
+    <button class="btn o s" id="bOver">Hearing overran +40 min</button>
+    <button class="btn o s" id="bAbs">Advocate absent</button>
+    <button class="btn g s" id="bFull">Simulate full day (45 cases)</button>
+    <button class="btn o s" id="bReset">Reset</button>
+  </div>
+  <div class="board"><div class="bgrid" id="board"></div></div>
+  <div class="legend"><span><i style="background:#FFE4D6;border-color:#F08A5D"></i>High urgency</span><span><i style="background:#FEF0C7;border-color:#E9B949"></i>Medium</span><span><i style="background:#E3F0FF;border-color:#8DB8EA"></i>Routine</span><span><i style="background:#E7F6EC;border-color:#7CC796"></i>Held</span><span><i style="background:repeating-linear-gradient(45deg,#ddd,#ddd 3px,#fff 3px,#fff 6px);border-color:#bbb"></i>Overrun buffer</span><span><i style="background:#fff;border-color:#E0A526;box-shadow:0 0 0 2px #E0A526"></i>Moved by re-plan</span></div>
+  <div class="log" id="log"></div>
+  <div class="two ovf">
+    <div class="card tw"><h3 style="margin-bottom:6px">Rolled to a later date</h3><table><thead><tr><th>Case</th><th>Type</th><th class="n">Score</th><th>Next date</th></tr></thead><tbody id="ovfB"></tbody></table></div>
+    <div class="card tw"><h3 style="margin-bottom:6px">Advocate load today</h3><table><thead><tr><th>Advocate</th><th>Skills</th><th class="n">Cases</th><th class="n">Minutes</th></tr></thead><tbody id="advB"></tbody></table></div>
+  </div>
+</section>
+
+<!-- LITIGANT -->
+<section class="view" id="v-litigant">
+  <div class="litg">
+    <div class="phone"><div class="notch"></div><div class="pb" id="lit"></div></div>
+    <div>
+      <h2>What the litigant sees</h2>
+      <p class="sub">A single card on any phone: when, where and who. The same details go out by SMS in Odia or English, and update automatically after a re-plan.</p>
+      <div class="card"><label class="f" for="litPick" style="margin-top:0">Show the card for</label><select id="litPick" class="in"></select>
+        <ul style="color:var(--mute);padding-left:18px;margin:12px 0 0"><li>No login and no app: opened from the SMS link.</li><li>Big text, one screen, Odia first for rural litigants.</li><li>"Call legal-aid desk" goes to the DLSA helpline.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section class="view" id="v-insights">
+  <h2>Manual cause list vs DocketIQ</h2>
+  <p class="sub" id="insSub"></p>
+  <div class="cmp" id="cmp"></div>
+  <div class="two">
+    <div class="card"><h3>Fairness: average wait before hearing (minutes after 10:30)</h3><div id="fair" style="margin-top:8px"></div></div>
+    <div class="card tw"><h3>Legal-aid delivery today</h3><table class="tbl" style="margin-top:6px"><tbody id="aid"></tbody></table><p class="sub" style="margin:8px 0 0;font-size:13px">Mark hearings held or adjourned in the case panel (click any block on the cause list).</p></div>
+  </div>
+  <div class="card tw" style="margin-top:14px"><h3>Change log (re-plans and judge overrides)</h3><table class="tbl" style="margin-top:6px"><thead><tr><th>Time</th><th>Change</th><th>Reason</th></tr></thead><tbody id="chg"></tbody></table></div>
+</section>
+</main>
+
+<div class="dim" id="dim"></div>
+<aside class="drawer" id="drawer" aria-label="Case details"></aside>
+<div class="toast" id="toast" role="status"></div>
+<footer>DocketIQ prototype · Team DOCKET_IQ (ITER, SOA) · TechXpress 2026 · All cases and names are simulated. Hearing times are planning estimates, not court records.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)};
+
+// ---------- reference data ----------
+const TYPES=[
+ {id:'bail',n:'Bail application',od:'ଜାମିନ ଆବେଦନ',min:15,lng:30,kw:['bail','jail','custody','arrest','jamin','remand','police'],skill:'criminal'},
+ {id:'undertrial',n:'Undertrial review (BNSS 479)',od:'ବିଚାରାଧୀନ ବନ୍ଦୀ ସମୀକ୍ଷା',min:15,lng:25,kw:['undertrial','479','half','sentence','under trial'],skill:'criminal'},
+ {id:'maint',n:'Maintenance (BNSS 144)',od:'ଭରଣପୋଷଣ',min:20,lng:40,kw:['maintenance','husband','wife','kharcha','support money','alimony'],skill:'family'},
+ {id:'dv',n:'Domestic violence',od:'ଘରୋଇ ହିଂସା',min:20,lng:35,kw:['domestic','beat','violence','abuse','harass','dowry'],skill:'family'},
+ {id:'mact',n:'Motor accident claim',od:'ମୋଟର ଦୁର୍ଘଟଣା କ୍ଷତିପୂରଣ',min:25,lng:45,kw:['accident','vehicle','truck','bike','injured','compensation'],skill:'civil'},
+ {id:'land',n:'Land / property dispute',od:'ଜମି ବିବାଦ',min:30,lng:60,kw:['land','plot','property','patta','mutation','boundary','house'],skill:'civil'},
+ {id:'ni',n:'Cheque bounce (NI 138)',od:'ଚେକ୍ ବାଉନ୍ସ',min:15,lng:30,kw:['cheque','check','bounce','loan','payment'],skill:'civil'},
+ {id:'labour',n:'Wages / labour',od:'ମଜୁରି ବିବାଦ',min:20,lng:35,kw:['wage','salary','labour','labor','employer','factory'],skill:'labour'},
+ {id:'juv',n:'Juvenile matter',od:'ନାବାଳକ ମାମଲା',min:15,lng:25,kw:['juvenile','minor','child','boy','girl','school'],skill:'criminal'}];
+const tb=id=>TYPES.find(t=>t.id===id);
+const FLAGS=[['scst','SC/ST'],['bpl','BPL card'],['woman','Woman'],['child','Child'],['senior','Senior 60+'],['disab','Disability']];
+const CX={BBSR:{n:'Bhubaneswar (Khurda) District Court',od:'ଭୁବନେଶ୍ୱର',rooms:['Court 1 · ADJ','Court 2 · CJM','Court 3 · Family']},CTC:{n:'Cuttack District Court',od:'କଟକ',rooms:['Court 1 · ADJ','Court 2 · JMFC','Court 3 · Family']}};
+const ADV={BBSR:[['S. Das',['criminal','family']],['P. Mohanty',['civil','labour']],['R. Behera',['criminal']],['A. Sahu',['family','civil']],['M. Panda',['criminal','labour']]],
+ CTC:[['K. Mishra',['criminal','civil']],['L. Rout',['family']],['B. Jena',['criminal','labour']],['T. Swain',['civil','family']],['N. Pradhan',['criminal']]]};
+const DAY0=630,LUNCH=[810,840],DAY1=990,BUF=5,MAXADV=330;
+const hm=m=>{const h=Math.floor(m/60),mm=m%60;return (((h+11)%12)+1)+':'+String(mm).padStart(2,'0')+(h<12?' AM':' PM')};
+const D0=new Date();D0.setHours(0,0,0,0);if(D0.getDay()===0)D0.setDate(D0.getDate()+1);
+const addWork=(n)=>{const d=new Date(D0);let k=0;while(k<n){d.setDate(d.getDate()+1);if(d.getDay()!==0)k++}return d};
+const fmtD=d=>d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+
+// ---------- urgency ----------
+function triage(c){
+ const t=tb(c.type);let s=0;const why=[];
+ if(c.cust>0){const v=Math.min(25,Math.round(c.cust/12));s+=v;why.push(`${c.cust} days in custody`)}
+ if((c.type==='bail'||c.type==='undertrial')&&c.max>0&&c.cust>0){const half=c.max*365/2,left=Math.round(half-c.cust);c.b479=left;
+  if(left<=0){s+=25;why.push('BNSS 479: eligible for release now')}else if(left<=60){s+=18;why.push(`BNSS 479 in ${left} days`)}else if(left<=180){s+=8;why.push(`BNSS 479 in ${left} days`)}}
+ if(t.skill==='criminal'&&c.cust>0){s+=8}
+ if(c.type==='juv'){s+=10;why.push('juvenile')}
+ if(c.type==='dv'){s+=8;why.push('protection needed')}
+ if(c.f.scst){s+=6;why.push('SC/ST')} if(c.f.bpl){s+=6;why.push('BPL')}
+ if(c.f.woman||c.f.child||c.f.senior||c.f.disab){s+=5;why.push(['woman','child','senior','disab'].filter(k=>c.f[k]).map(k=>({woman:'woman',child:'child',senior:'senior citizen',disab:'disability'})[k]).join(', '))}
+ if(c.age>=12){const v=Math.min(12,Math.round(c.age/6));s+=v;why.push(`pending ${c.age} months`)}
+ s+=6; // legal-aid base
+ c.score=Math.min(100,s);c.why=why.length?why:['routine legal-aid matter'];
+ c.lvl=c.score>=45?'hi':c.score>=25?'md':'lo';
+ c.dur=(c.long?t.lng:t.min);
+ return c;
+}
+
+// ---------- scheduler ----------
+function freeAt(busy,start,dur){ // busy: [[s,e]] sorted; return earliest start>=start not overlapping and not over lunch
+ let t=start;
+ for(let guard=0;guard<200;guard++){
+  if(t<LUNCH[1]&&t+dur>LUNCH[0])t=LUNCH[1];
+  const hit=busy.find(([s,e])=>t<e&&t+dur>s);
+  if(!hit)return t+dur<=DAY1?t:null;
+  t=hit[1];
+ }return null;
+}
+function plan(cases,opts={}){
+ const cx=CX[S.cx],rooms=cx.rooms.map((n,i)=>({i,n,busy:[]}));
+ const advs=ADV[S.cx].filter(a=>!S.absent.includes(a[0])).map(([n,sk])=>({n,sk,busy:[],mins:0,k:0}));
+ const from=opts.from||DAY0;const fixed=opts.fixed||[];
+ fixed.forEach(c=>{rooms[c.room].busy.push([c.start,c.end+BUF]);const a=advs.find(x=>x.n===c.adv);if(a){a.busy.push([c.start,c.end+BUF]);a.mins+=c.dur;a.k++}});
+ const out=[],ovf=[];
+ const order=cases.slice().sort((a,b)=>(b.pin||0)-(a.pin||0)||b.score-a.score||a.filed-b.filed);
+ for(const c of order){
+  const sk=tb(c.type).skill,need=c.dur+BUF;let best=null;
+  for(const r of rooms){for(const a of advs){
+   const match=a.sk.includes(sk);if(a.mins+c.dur>MAXADV)continue;
+   let t=from;for(let g=0;g<60;g++){const tr=freeAt(r.busy,t,need);if(tr===null){t=null;break}const ta=freeAt(a.busy,tr,need);if(ta===null){t=null;break}if(ta===tr){t=tr;break}t=ta}
+   if(t===null)continue;
+   const cost=t+a.mins*0.08;
+   if(match){if(!best||!best.match||cost<best.cost)best={cost,t,r,a,match}}
+   else if(!best||(!best.match&&cost<best.cost))best={cost:cost,t,r,a,match};
+  }}
+  if(best&&!best.match&&c.lvl==='hi'){}
+  if(best&&(best.match||c.lvl!=='lo')){
+   best.r.busy.push([best.t,best.t+need]);best.a.busy.push([best.t,best.t+need]);best.a.mins+=c.dur;best.a.k++;
+   Object.assign(c,{room:best.r.i,start:best.t,end:best.t+c.dur,adv:best.a.n,skillMatch:best.match,next:null});out.push(c);
+  }else{c.room=null;c.start=null;c.adv=null;ovf.push(c)}
+ }
+ // roll-over: lowest urgency get later working days, 8 per day
+ ovf.sort((a,b)=>b.score-a.score).forEach((c,i)=>{c.next=Math.min(30,1+Math.floor(i/8));});
+ return {sched:fixed.concat(out),ovf,advs};
+}
+
+// ---------- manual baseline (filing order, fixed 20 min, first free advocate, no clash check) ----------
+function manual(cases){
+ const R=CX[S.cx].rooms.length,advs=ADV[S.cx].map(a=>a[0]);const t=Array(R).fill(DAY0);const res=[];let dbl=0;const advBusy={};
+ cases.slice().sort((a,b)=>a.filed-b.filed).forEach((c,i)=>{
+  const r=i%R;let s=t[r];if(s<LUNCH[1]&&s+20>LUNCH[0])s=LUNCH[1];const real=c.dur;
+  if(s+20>DAY1){res.push({c,ovf:true});return}
+  const a=advs[i%advs.length];(advBusy[a]=advBusy[a]||[]).forEach(([x,y])=>{if(s<y&&s+real>x)dbl++});advBusy[a].push([s,s+real]);
+  t[r]=s+Math.max(20,real);res.push({c,s,a,skilled:ADV[S.cx].find(z=>z[0]===a)[1].includes(tb(c.type).skill)});
+ });
+ return {res,dbl};
+}
+
+// ---------- seeded demo cases ----------
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const FN=['Sushila','Ramesh','Gitanjali','Bikash','Pramila','Sanjay','Laxmi','Debendra','Rina','Ajit','Kabita','Manoj','Sabita','Pradeep','Jyoti','Suresh','Mamata','Narayan','Puja','Hemant','Anita','Rabindra','Sasmita','Tapan','Bijayalaxmi','Dillip','Kuni','Akshaya','Minati','Gopal'];
+const LN=['Nayak','Behera','Sahoo','Das','Mohanty','Pradhan','Swain','Jena','Rout','Barik','Majhi','Sethi','Mallick','Biswal','Hembram'];
+function mkCase(i,o={}){
+ const ty=o.type||TYPES[Math.floor(rnd()*TYPES.length)].id,cr=tb(ty).skill==='criminal';
+ const c={id:'DLSA/'+(S.cx==='BBSR'?'KHD':'CTC')+'/26/'+String(1400+i),name:o.name||FN[Math.floor(rnd()*FN.length)]+' '+LN[Math.floor(rnd()*LN.length)],type:ty,
+  cust:o.cust??(cr?Math.floor(rnd()*rnd()*700):0),max:o.max??(cr?[3,5,7,10][Math.floor(rnd()*4)]:0),age:o.age??Math.floor(rnd()*rnd()*48),
+  long:o.long??(rnd()<.22),f:o.f||{scst:rnd()<.24,bpl:rnd()<.35,woman:rnd()<.3,child:ty==='juv',senior:rnd()<.08,disab:rnd()<.04},
+  filed:o.filed??i,text:o.text||'',status:'listed',outcome:null,lang:'od'};
+ return triage(c);
+}
+let S;
+function fresh(cx='BBSR',n=18){seed=cx==='BBSR'?7:11;S={cx,cases:[],absent:[],log:[],day:0,moved:[],nowT:null,n:0};
+ for(let i=0;i<n;i++)S.cases.push(mkCase(i));S.n=n;
+ S.cases.push(mkCase(S.n++,{name:'Sushila Nayak',type:'undertrial',cust:640,max:3,age:21,f:{scst:true,bpl:true,woman:false,child:false,senior:false,disab:false}}));
+ replan(true);}
+function replan(silent,opts={}){const keep=S.cases.filter(c=>c.status!=='listed'&&c.start!=null).concat(opts.fixed||[]);const ids=new Set(keep.map(c=>c.id));
+ const p=plan(S.cases.filter(c=>c.status==='listed'&&!ids.has(c.id)),{from:opts.from,fixed:keep});S.sched=p.sched;S.ovf=p.ovf;S.advs=p.advs;if(!silent)paint()}
+
+// ---------- events ----------
+function snapshot(){return Object.fromEntries(S.cases.map(c=>[c.id,{s:c.start,r:c.room,a:c.adv}]))}
+function diff(before){let shifted=0,reas=0;S.moved=[];S.cases.forEach(c=>{const b=before[c.id];if(!b)return;if(b.s!==c.start||b.r!==c.room){shifted++;S.moved.push(c.id)}if(b.a&&c.adv&&b.a!==c.adv)reas++});return{shifted,reas}}
+function logChange(chg,why){S.log.unshift({t:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),chg,why})}
+function overrun(){
+ const live=S.sched.filter(c=>c.status==='listed').sort((a,b)=>a.start-b.start);if(!live.length)return toast('Nothing left to run');
+ const c=live[0];const before=snapshot();c.dur+=40;c.end=c.start+c.dur;
+ const fixed=S.sched.filter(x=>x.status==='listed'&&(x===c||x.start<c.start));
+ replan(true,{from:c.start,fixed});const d=diff(before);
+ logChange(`${c.id} (${tb(c.type).n}) in ${CX[S.cx].rooms[c.room]} overran by 40 min → ${d.shifted} hearings re-timed, ${S.ovf.length} rolled to later dates`,'Hearing overran');
+ toast(`Re-planned: ${d.shifted} hearings moved, urgent cases still first`);paint();
+}
+function absent(){
+ const left=ADV[S.cx].map(a=>a[0]).filter(n=>!S.absent.includes(n));const busiest=S.advs.slice().sort((a,b)=>b.k-a.k).find(a=>left.includes(a.n));if(!busiest)return;
+ const before=snapshot();S.absent.push(busiest.n);replan(true);const d=diff(before);
+ logChange(`Advocate ${busiest.n} marked absent → ${d.reas} cases re-assigned, ${d.shifted} re-timed`,'Advocate absent');toast(`${busiest.n} absent: ${d.reas} cases re-assigned with no clashes`);paint();
+}
+function fullDay(){const before=snapshot();while(S.cases.length<45)S.cases.push(mkCase(S.n++));replan(true);S.moved=[];logChange(`Simulated a full day: ${S.cases.length} cases registered`,'Demo');toast(`${S.cases.length} cases planned across ${CX[S.cx].rooms.length} courtrooms`);paint()}
+
+// ---------- board ----------
+const X=m=>((m-DAY0)/(DAY1-DAY0)*100);
+function board(){
+ const cx=CX[S.cx];let h='<div class="bhead"><div class="lname" style="background:#fff">Courtroom</div><div class="ticks">';
+ for(let m=DAY0;m<=DAY1;m+=30)h+=`<span style="left:${X(m)}%">${hm(m).replace(':00','')}</span>`;
+ h+='</div></div>';
+ cx.rooms.forEach((rn,i)=>{const list=S.sched.filter(c=>c.room===i);const mins=list.reduce((s,c)=>s+c.dur,0);
+  h+=`<div class="lane"><div class="lname">${esc(rn)}<small>${list.length} hearings · ${Math.round(mins/((DAY1-DAY0-30))*100)}% used</small></div><div class="ltrack">`;
+  h+=`<div class="lunch" style="left:${X(LUNCH[0])}%;width:${X(LUNCH[1])-X(LUNCH[0])}%">Lunch</div>`;
+  list.forEach(c=>{const w=X(c.end+BUF)-X(c.start),bw=BUF/(c.dur+BUF)*100;const cls=c.status==='done'?'done':c.status==='adj'?'adj':c.lvl;
+   h+=`<button class="blk ${cls} ${S.moved.includes(c.id)?'moved':''}" style="left:${X(c.start)}%;width:${w}%" data-c="${esc(c.id)}" title="${esc(c.name+' · '+tb(c.type).n+' · '+hm(c.start))}"><b>${esc(c.name.split(' ')[0])} · ${c.score}</b><span>${esc(tb(c.type).n.split(' (')[0])}</span><span>${esc(c.adv||'')}</span><i class="buf" style="width:${bw}%"></i></button>`});
+  h+='</div></div>'});
+ $('board').innerHTML=h;
+ $('board').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>openCase(b.dataset.c));
+ const n=S.sched.length,hi=S.sched.filter(c=>c.lvl==='hi').length;
+ $('listTitle').textContent=`Today's cause list · ${cx.n}`;
+ $('listSub').textContent=`${n} hearings listed (${hi} high urgency) · ${S.ovf.length} rolled to later dates · ${S.absent.length?'Absent: '+S.absent.join(', '):'All advocates present'} · 10:30 AM–4:30 PM, lunch 1:30–2:00`;
+ $('ovfB').innerHTML=S.ovf.slice(0,12).map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(tb(c.type).n.split(' (')[0])}</td><td class="n"><span class="pill u-${c.lvl}">${c.score}</span></td><td>${fmtD(addWork(c.next))}</td></tr>`).join('')||'<tr><td colspan="4" style="color:var(--mute)">Every case fits today.</td></tr>';
+ $('advB').innerHTML=ADV[S.cx].map(([nm,sk])=>{const a=S.advs.find(x=>x.n===nm);return `<tr><td>${esc(nm)}${S.absent.includes(nm)?' <span class="pill u-hi">absent</span>':''}</td><td>${sk.join(', ')}</td><td class="n">${a?a.k:0}</td><td class="n">${a?a.mins:0}</td></tr>`}).join('');
+ $('log').innerHTML=S.log.slice(0,3).map(l=>`<div class="logi"><b>${esc(l.t)} · ${esc(l.why)}:</b> ${esc(l.chg)}</div>`).join('');
+}
+
+// ---------- drawer ----------
+function sms(c,lang){const cx=CX[S.cx];const when=c.start!=null?`${fmtD(D0)}, ${hm(c.start)}`:fmtD(addWork(c.next||1));const room=c.start!=null?cx.rooms[c.room].split(' ·')[0]:'to be listed';
+ return lang==='od'?`ପ୍ରିୟ ${c.name}, ଆପଣଙ୍କ ମାମଲା ${c.id} ର ଶୁଣାଣି ${when} ରେ ${cx.od} କୋର୍ଟ (${room}) ରେ ହେବ। ଆଇନଗତ ସହାୟତା ଓକିଲ: ${c.adv||'ଶୀଘ୍ର ଜଣାଯିବ'}। – DLSA`
+ :`Dear ${c.name}, your case ${c.id} will be heard on ${when} at ${cx.n.split(' District')[0]} (${room}). Legal-aid advocate: ${c.adv||'to be assigned'}. – DLSA`}
+function openCase(id){const c=S.cases.find(x=>x.id===id);if(!c)return;const t=tb(c.type),cx=CX[S.cx];
+ $('drawer').innerHTML=`<div class="dh"><div style="display:flex;justify-content:space-between;gap:10px"><div><small style="color:#AFBAD0">${esc(c.id)}</small><h2 style="color:#fff">${esc(c.name)}</h2><div>${esc(t.n)}</div></div><button class="btn o s" id="dx" aria-label="Close">✕</button></div></div>
+ <div class="db"><div class="score"><div class="ring" style="background:${c.lvl==='hi'?'var(--red2)':c.lvl==='md'?'var(--amb2)':'#E0F2FE'};color:${c.lvl==='hi'?'var(--red)':c.lvl==='md'?'var(--amb)':'#075985'}">${c.score}</div><div><b>Urgency ${c.lvl==='hi'?'high':c.lvl==='md'?'medium':'routine'}</b><div class="why">${c.why.map(w=>`<span class="pill">${esc(w)}</span>`).join('')}</div></div></div>
+ <div class="kv"><span>Hearing</span><b>${c.start!=null?hm(c.start)+'–'+hm(c.end):'Rolled to '+fmtD(addWork(c.next))}</b><span>Courtroom</span><b>${c.start!=null?esc(cx.rooms[c.room]):'–'}</b><span>Advocate</span><b>${esc(c.adv||'–')}${c.adv?(c.skillMatch?' <span class="pill ok">skill match</span>':' <span class="pill u-md">nearest free</span>'):''}</b><span>Planned time</span><b>${c.dur} min + ${BUF} min buffer</b><span>Status</span><b>${c.status==='done'?'Held':c.status==='adj'?'Adjourned':'Listed'}</b></div>
+ <div class="sms"><small>SMS · ଓଡ଼ିଆ</small>${esc(sms(c,'od'))}</div><div class="sms"><small>SMS · English</small>${esc(sms(c,'en'))}</div>
+ <h3 style="margin-top:14px">Record outcome</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn p s" id="dHeld">Hearing held</button><button class="btn o s" id="dAdj">Adjourned</button></div>
+ <h3 style="margin-top:14px">Judge override</h3><div style="display:flex;gap:8px;margin-top:6px"><input id="dWhy" class="in" placeholder="Reason (required)"><button class="btn o s" id="dPin">Move to top</button></div>
+ <p class="sub" style="margin-top:12px;font-size:12.5px">Decision support only. The presiding judge decides the final list.</p></div>`;
+ $('drawer').classList.add('on');$('dim').classList.add('on');
+ $('dx').onclick=closeCase;
+ $('dHeld').onclick=()=>{c.status='done';c.outcome='held';logChange(`${c.id} marked held`,'Outcome');closeCase();paint();toast('Hearing marked held')};
+ $('dAdj').onclick=()=>{c.status='adj';c.outcome='adjourned';logChange(`${c.id} adjourned`,'Outcome');closeCase();paint();toast('Marked adjourned')};
+ $('dPin').onclick=()=>{const w=$('dWhy').value.trim();if(!w){$('dWhy').focus();return toast('Add a reason: every override is logged')}const before=snapshot();c.pin=1;replan(true);const d=diff(before);logChange(`${c.id} moved to the top by the bench (${d.shifted} re-timed)`,w);closeCase();paint();toast('Override applied and logged')};
+}
+function closeCase(){$('drawer').classList.remove('on');$('dim').classList.remove('on')}
+$('dim').onclick=closeCase;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCase()});
+
+// ---------- register ----------
+$('rType').innerHTML=TYPES.map(t=>`<option value="${t.id}">${t.n}</option>`).join('');
+$('rFlags').innerHTML=FLAGS.map(([k,n])=>`<label class="chk"><input type="checkbox" data-f="${k}"> ${n}</label>`).join('');
+let typed=false;
+function detect(txt){const s=txt.toLowerCase();let best=null,bs=0;TYPES.forEach(t=>{const k=t.kw.filter(w=>s.includes(w)).length;if(k>bs){bs=k;best=t.id}});return best}
+function draft(){const f={};document.querySelectorAll('#rFlags input').forEach(i=>f[i.dataset.f]=i.checked);
+ return triage({id:'DLSA/'+(S.cx==='BBSR'?'KHD':'CTC')+'/26/'+(1400+S.n),name:$('rName').value.trim()||'New litigant',type:$('rType').value,cust:+$('rCust').value||0,max:+$('rMax').value||0,age:+$('rAge').value||0,long:$('rLong').value==='1',f,filed:S.n,text:$('rText').value,status:'listed'})}
+function preview(){const d=draft();const sim=JSON.parse(JSON.stringify(S.cases.filter(c=>c.status==='listed')));sim.push(d);
+ const p=plan(sim);const me=p.sched.find(c=>c.id===d.id)||p.ovf.find(c=>c.id===d.id);const rank=[...sim].sort((a,b)=>b.score-a.score).findIndex(c=>c.id===d.id)+1;const cx=CX[S.cx];
+ $('prev').innerHTML=`<h2>Live triage preview</h2><p class="sub">Updates as you type. Nothing is saved until you register.</p>
+ <div class="score"><div class="ring" style="background:${d.lvl==='hi'?'var(--red2)':d.lvl==='md'?'var(--amb2)':'#E0F2FE'};color:${d.lvl==='hi'?'var(--red)':d.lvl==='md'?'var(--amb)':'#075985'}">${d.score}</div><div><b>${d.lvl==='hi'?'High urgency':d.lvl==='md'?'Medium urgency':'Routine'}</b> · rank ${rank} of ${sim.length}<div class="why">${d.why.map(w=>`<span class="pill">${esc(w)}</span>`).join('')}</div></div></div>
+ <div class="kv"><span>Case type</span><b>${esc(tb(d.type).n)}</b><span>Planned time</span><b>${d.dur} min + ${BUF} min buffer</b><span>Slot</span><b>${me&&me.start!=null?hm(me.start)+' · '+esc(cx.rooms[me.room]):'Next date: '+fmtD(addWork(me?me.next||1:1))}</b><span>Advocate</span><b>${me&&me.adv?esc(me.adv)+(me.skillMatch?' <span class="pill ok">skill match · no clash</span>':''):'Assigned on the next date'}</b></div>
+ ${d.b479!=null&&d.b479<=60?`<div class="notice" style="margin-top:12px">${d.b479<=0?'Eligible under BNSS Section 479 (half the maximum sentence served). Flag for the bail/undertrial review.':`Becomes eligible under BNSS 479 in ${d.b479} days.`}</div>`:''}`}
+['rName','rText','rType','rCust','rMax','rAge','rLong'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='rText'){const t=detect($('rText').value);if(t&&!typed)$('rType').value=t;const cs=$('rText').value.match(/(\d+)\s*(month|months|mahina)/i);if(cs&&tb($('rType').value).skill==='criminal'&&/jail|custody|prison/i.test($('rText').value))$('rCust').value=+cs[1]*30}if(id==='rType')typed=true;preview()}));
+$('rFlags').addEventListener('change',preview);
+$('rEx').onclick=()=>{$('rName').value='Ramesh Majhi';$('rText').value='My brother has been in jail for 14 months in a theft case. Maximum punishment is 3 years. We are tribal and have a BPL card, we cannot afford a lawyer.';typed=false;$('rText').dispatchEvent(new Event('input'));$('rMax').value=3;$('more').open=true;document.querySelector('[data-f=scst]').checked=true;document.querySelector('[data-f=bpl]').checked=true;preview()};
+$('rGo').onclick=()=>{if(!$('rText').value.trim()&&!$('rName').value.trim())return toast('Add a name or a short description first');const before=snapshot();const d=draft();S.cases.push(d);S.n++;replan(true);const df=diff(before);S.moved=S.moved.filter(x=>x!==d.id);
+ logChange(`${d.id} registered (score ${d.score}) → ${d.start!=null?hm(d.start)+', '+CX[S.cx].rooms[d.room]+', '+d.adv:'rolled to '+fmtD(addWork(d.next))}; ${df.shifted} hearings re-timed`,'New registration');
+ $('rName').value='';$('rText').value='';$('rCust').value=0;$('rMax').value=0;$('rAge').value=2;document.querySelectorAll('#rFlags input').forEach(i=>i.checked=false);typed=false;
+ toast(`Registered: urgency ${d.score}, ${d.start!=null?hm(d.start)+' today':'next date '+fmtD(addWork(d.next))}`);LIT=d.id;location.hash='list';setTimeout(()=>openCase(d.id),250)};
+
+// ---------- litigant ----------
+let LIT=null,LANG='od';
+function lit(){const opts=S.cases.filter(c=>c.status!=='adj').sort((a,b)=>b.score-a.score);if(!LIT||!S.cases.find(c=>c.id===LIT))LIT=opts[0]?.id;
+ $('litPick').innerHTML=opts.map(c=>`<option value="${esc(c.id)}" ${c.id===LIT?'selected':''}>${esc(c.name)} · ${esc(tb(c.type).n.split(' (')[0])}</option>`).join('');
+ const c=S.cases.find(x=>x.id===LIT);if(!c){$('lit').innerHTML='<p>No cases.</p>';return}const cx=CX[S.cx],od=LANG==='od';
+ const L=od?{h:'ଆପଣଙ୍କ ଶୁଣାଣି',d:'ତାରିଖ',t:'ସମୟ',c:'କୋର୍ଟ',a:'ଓକିଲ',call:'ଆଇନ ସହାୟତା ଡେସ୍କକୁ କଲ୍ କରନ୍ତୁ',st:'ସ୍ଥିତି',ok:'ତାଲିକାଭୁକ୍ତ'}:{h:'Your hearing',d:'Date',t:'Time',c:'Court',a:'Legal-aid advocate',call:'Call legal-aid desk',st:'Status',ok:'Listed'};
+ $('lit').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Docket<span style="color:var(--gold)">IQ</span></b><small style="color:var(--mute)">${esc(c.id)}</small></div>
+ <div class="langs"><button data-l="od" class="${od?'on':''}">ଓଡ଼ିଆ</button><button data-l="en" class="${od?'':'on'}">English</button></div>
+ <div class="lt"><small>${L.h}</small><b>${c.start!=null?hm(c.start):fmtD(addWork(c.next||1))}</b><span>${esc(c.name)} · ${esc(od?tb(c.type).od:tb(c.type).n)}</span></div>
+ <div class="lrow"><span>${L.d}</span><b>${c.start!=null?fmtD(D0):fmtD(addWork(c.next||1))}</b></div>
+ <div class="lrow"><span>${L.t}</span><b>${c.start!=null?hm(c.start)+' – '+hm(c.end):'–'}</b></div>
+ <div class="lrow"><span>${L.c}</span><b style="text-align:right">${esc(od?cx.od:cx.n.split(' District')[0])}${c.start!=null?'<br>'+esc(cx.rooms[c.room]):''}</b></div>
+ <div class="lrow"><span>${L.a}</span><b>${esc(c.adv||'–')}</b></div>
+ <div class="lrow"><span>${L.st}</span><b>${c.status==='done'?(od?'ଶୁଣାଣି ହୋଇଛି':'Hearing held'):L.ok}</b></div>
+ <div class="sms"><small>SMS</small>${esc(sms(c,LANG))}</div>
+ <a class="btn g" href="tel:15100" style="width:100%;margin-top:12px">${L.call} · 15100</a>`;
+ $('lit').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{LANG=b.dataset.l;lit()});
+}
+$('litPick').onchange=e=>{LIT=e.target.value;lit()};
+
+// ---------- insights ----------
+function insights(){
+ const all=S.cases.filter(c=>c.status!=='adj'||c.start!=null);const m=manual(S.cases);
+ const urgD=S.sched.filter(c=>c.lvl==='hi'),urgM=m.res.filter(r=>r.c.lvl==='hi'&&!r.ovf);
+ const avg=(a,f)=>a.length?a.reduce((s,x)=>s+f(x),0)/a.length:0;
+ const wD=avg(urgD,c=>c.start-DAY0),wM=avg(urgM,r=>r.s-DAY0);
+ const aidD=S.sched.length?S.sched.filter(c=>c.skillMatch).length/S.sched.length*100:0,aidM=m.res.filter(r=>!r.ovf).length?m.res.filter(r=>!r.ovf&&r.skilled).length/m.res.filter(r=>!r.ovf).length*100:0;
+ const urgOvfM=m.res.filter(r=>r.ovf&&r.c.lvl==='hi').length,urgOvfD=S.ovf.filter(c=>c.lvl==='hi').length;
+ $('insSub').textContent=`Same ${S.cases.length} cases, ${CX[S.cx].n}. Manual = filing order, fixed 20-minute slots, advocates in rotation with no clash check.`;
+ const box=(t,a,b,unit,better,mx)=>`<div class="card"><b>${t}</b><div class="vs"><div><small>Manual list</small><strong style="color:var(--mute)">${a}${unit}</strong><div class="bar2"><span style="width:${Math.min(100,parseFloat(a)/mx*100)}%;background:#9AA5B8"></span></div></div><div><small>DocketIQ</small><strong style="color:var(--ink)">${b}${unit}</strong><div class="bar2"><span style="width:${Math.min(100,parseFloat(b)/mx*100)}%;background:var(--gold)"></span></div></div></div><small style="color:var(--mute);display:block;margin-top:8px">${better}</small></div>`;
+ $('cmp').innerHTML=box('Average wait for urgent cases',(wM/60).toFixed(1),(wD/60).toFixed(1),' h','Lower is better',Math.max(wM,wD,60)/60)
+  +box('Advocate double-bookings',m.dbl,0,'','DocketIQ checks every booking',Math.max(m.dbl,1))
+  +box('Hearings with a skill-matched advocate',Math.round(aidM),Math.round(aidD),'%','Higher is better',100)
+  +box('Urgent cases pushed to another day',urgOvfM,urgOvfD,'','Routine cases roll over first',Math.max(urgOvfM,urgOvfD,1));
+ const grp=[['SC/ST',c=>c.f.scst],['BPL',c=>c.f.bpl],['Women',c=>c.f.woman],['Children',c=>c.f.child||c.type==='juv'],['Everyone else',c=>!c.f.scst&&!c.f.bpl&&!c.f.woman&&!c.f.child&&c.type!=='juv']];
+ const rows=grp.map(([n,f])=>{const a=S.sched.filter(f);return [n,a.length?Math.round(avg(a,c=>c.start-DAY0)):null,a.length]});const mx=Math.max(1,...rows.map(r=>r[1]||0));
+ $('fair').innerHTML=rows.map(([n,w,k])=>`<div class="hb"><span>${n} <small style="color:var(--mute)">(${k})</small></span><span class="t"><span style="width:${w==null?0:w/mx*100}%"></span></span><b>${w==null?'–':w+' min'}</b></div>`).join('');
+ const held=S.cases.filter(c=>c.outcome==='held').length,adj=S.cases.filter(c=>c.outcome==='adjourned').length;
+ $('aid').innerHTML=[['Legal-aid cases today',S.cases.length],['Listed today',S.sched.length],['Advocate assigned',S.sched.filter(c=>c.adv).length],['Hearings held',held],['Adjourned',adj],['Rolled to a later date',S.ovf.length]].map(([a,b])=>`<tr><td>${a}</td><td class="n"><b>${b}</b></td></tr>`).join('');
+ $('chg').innerHTML=S.log.map(l=>`<tr><td>${esc(l.t)}</td><td style="white-space:normal">${esc(l.chg)}</td><td>${esc(l.why)}</td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--mute)">No changes yet. Try "Hearing overran" or "Advocate absent" on the cause list.</td></tr>';
+ return {wD,wM,dbl:m.dbl,aidD,aidM};
+}
+function heroStats(){const r=insights();$('heroStats').innerHTML=[[S.sched.length,'hearings planned today'],[S.sched.filter(c=>c.lvl==='hi').length,'high-urgency cases listed first'],['0','advocate double-bookings'],[Math.round(r.aidD)+'%','hearings with a skill-matched advocate']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('')}
+
+// ---------- routing ----------
+const VIEWS=['overview','register','list','litigant','insights'];let view='overview';
+function paint(){if(view==='overview')heroStats();if(view==='register')preview();if(view==='list')board();if(view==='litigant')lit();if(view==='insights')insights()}
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'overview';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));paint();window.scrollTo(0,0)}
+$('cx').onchange=e=>{fresh(e.target.value);paint();toast('Switched to '+CX[S.cx].n)};
+$('bOver').onclick=overrun;$('bAbs').onclick=absent;$('bFull').onclick=fullDay;$('bReset').onclick=()=>{fresh(S.cx);paint();toast('Reset to the morning list')};
+window.addEventListener('hashchange',route);
+fresh('BBSR');
+const q=new URLSearchParams(location.search);if(q.get('full'))fullDay();if(q.get('replan')){overrun();absent()}
+route();
+}
+</script>
+</body>
+</html>
