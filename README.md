@@ -3,7 +3,8 @@
 **SOA TechXpress 2026 · TX-LAW-01 · Law**
 *Legal Aid Case Triage and Dynamic Cause-List Scheduling for Odisha's District Courts*
 
-**Live demo:** https://YOUR-GITHUB-USERNAME.github.io/docketiq/  *(update after enabling GitHub Pages)*
+**Live demo:** https://anurag00800.github.io/docketiq-prototype/  
+**Repo:** https://github.com/anurag00800/docketiq-prototype
 
 ## The problem
 District courts in Odisha publish a daily cause list that ignores how long hearings really take. Legal-aid cases, often undertrial prisoners from SC/ST and BPL families, wait months, and lawyers are double-booked across courtrooms. Nobody tracks whether legal aid was actually delivered.
