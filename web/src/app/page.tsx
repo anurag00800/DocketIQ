@@ -113,6 +113,7 @@ export default function Landing() {
         <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
           <Brand dark />
           <div className="flex items-center gap-2">
+            <Link href="/about" className="hidden rounded-lg px-3 py-2 text-sm text-white/70 transition-colors hover:text-white sm:block">About</Link>
             <a href="https://github.com/anurag00800/DocketIQ" className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-white/70 transition-colors hover:text-white sm:flex">
               <Code2 className="size-4" aria-hidden /> Code
             </a>
@@ -124,33 +125,33 @@ export default function Landing() {
 
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pt-6 pb-24 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:pt-12 lg:pb-32">
           <div>
-            <Reveal y={10}>
+            <div className="diq-rise">
               <div className="mb-6 flex flex-wrap gap-2">
                 <span className="rounded-full bg-gold px-3 py-1 text-xs font-extrabold tracking-wide text-navy">TX-LAW-01</span>
                 <span className="rounded-full border border-gold/50 px-3 py-1 text-xs font-semibold text-gold">SOA TechXpress 2026 · Top 30</span>
               </div>
-            </Reveal>
-            <Reveal delay={0.08}>
+            </div>
+            <div className="diq-rise" style={{ animationDelay: "60ms" }}>
               <h1 className="text-[2.6rem] leading-[1.02] font-extrabold tracking-tight text-balance md:text-6xl xl:text-7xl">
                 Justice shouldn&apos;t wait in <span className="relative whitespace-nowrap text-gold">the queue.<svg className="absolute -bottom-2 left-0 h-3 w-full" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d="M2 9 C 50 2, 150 2, 198 8" stroke="#E0A526" strokeWidth="3" fill="none" strokeLinecap="round" /></svg></span>
               </h1>
-            </Reveal>
-            <Reveal delay={0.16}>
+            </div>
+            <div className="diq-rise" style={{ animationDelay: "120ms" }}>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75">
                 DocketIQ triages legal-aid cases by urgency and builds clash-free cause lists for Odisha&apos;s district courts, so the
                 undertrial who has waited longest is heard first. The judge always decides.
               </p>
-            </Reveal>
-            <Reveal delay={0.24}>
+            </div>
+            <div className="diq-rise" style={{ animationDelay: "180ms" }}>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/app/register" className="diq-shine group inline-flex h-12 items-center gap-2 rounded-xl bg-gold px-6 text-base font-bold text-navy shadow-lg shadow-gold/20 transition hover:shadow-gold/40">
                   Register a case <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
                 </Link>
-                <Link href="/app/list" className="inline-flex h-12 items-center gap-2 rounded-xl px-6 text-base font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10">
-                  See today&apos;s cause list
+                <Link href="/app/list#tour" className="inline-flex h-12 items-center gap-2 rounded-xl px-6 text-base font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10">
+                  Start the 90-second demo
                 </Link>
               </div>
-            </Reveal>
+            </div>
           </div>
           <Reveal delay={0.2} y={24}>
             <HeroBoard {...hero} />
@@ -165,19 +166,19 @@ export default function Landing() {
             <StaggerItem className="rounded-2xl p-5">
               <div className="text-4xl font-extrabold tracking-tight text-navy md:text-5xl"><CountUp value={72.6} decimals={1} suffix="%" /></div>
               <p className="mt-1 text-muted-foreground">of India&apos;s prisoners are undertrials</p>
-              <p className="mt-1 text-xs text-muted-foreground/80">NCRB, Prison Statistics India 2024</p>
+              <p className="mt-1 text-xs text-muted-foreground">NCRB, Prison Statistics India 2024</p>
             </StaggerItem>
             <StaggerItem className="rounded-2xl p-5">
               <div className="text-4xl font-extrabold tracking-tight text-navy md:text-5xl"><CountUp value={11448} /></div>
               <p className="mt-1 text-muted-foreground">undertrials in custody for 5+ years (end-2022)</p>
-              <p className="mt-1 text-xs text-muted-foreground/80">India Justice Report 2025</p>
+              <p className="mt-1 text-xs text-muted-foreground">India Justice Report 2025</p>
             </StaggerItem>
             <StaggerItem className="rounded-2xl bg-gold-soft p-5">
               <div className="text-4xl font-extrabold tracking-tight text-gold-ink md:text-5xl">
                 <CountUp value={m.urgentWaitHours} decimals={1} suffix="h" /> <span className="text-2xl">→</span> <CountUp value={d.urgentWaitHours} decimals={1} suffix="h" />
               </div>
-              <p className="mt-1 text-gold-ink/90">urgent-case wait, manual list vs DocketIQ</p>
-              <p className="mt-1 text-xs text-gold-ink/70">Simulated 45-case day, Bhubaneswar · computed by our engine</p>
+              <p className="mt-1 text-gold-ink">urgent-case wait, manual list vs DocketIQ</p>
+              <p className="mt-1 text-xs text-gold-ink">Simulated 45-case day, Bhubaneswar · computed by our engine</p>
             </StaggerItem>
           </Stagger>
         </section>
@@ -185,7 +186,7 @@ export default function Landing() {
         {/* ---------- 5-step flow ---------- */}
         <section className="mx-auto max-w-7xl px-4 pt-24 pb-16" aria-labelledby="flow">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-bold tracking-widest text-gold uppercase">How it works</p>
+            <p className="text-sm font-bold tracking-widest text-gold-ink uppercase">How it works</p>
             <h2 id="flow" className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">Five steps. One fair cause list.</h2>
             <p className="mt-3 text-muted-foreground">Decision support for the District Legal Services Authority desk and the court registry.</p>
           </Reveal>

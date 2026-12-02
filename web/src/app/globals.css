@@ -182,3 +182,9 @@
   .diq-glow, .diq-glow-slow, .diq-shine::after, .diq-caret { animation: none; }
   .diq-lift:hover { transform: none; }
 }
+
+/* Hero entrance in pure CSS: the text is visible from the first paint (fast on slow phones),
+   it only glides up a little. No JavaScript needed. */
+@keyframes diq-rise { from { transform: translateY(14px); } to { transform: none; } }
+.diq-rise { animation: diq-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .diq-rise { animation: none; } }

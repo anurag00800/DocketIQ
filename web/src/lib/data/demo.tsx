@@ -188,6 +188,8 @@ export function DemoProvider({ children, store = localStore }: { children: React
     (async () => {
       try {
         if (!sb) throw new Error("not configured");
+        // The device already knows it has no internet: switch at once instead of waiting.
+        if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("no internet");
         const sess = await ensureSession(sb);
         if (cancelled) return;
         setSession(sess);

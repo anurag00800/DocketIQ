@@ -149,6 +149,7 @@ by 40 minutes **and** an advocate was marked absent.
 | Judge / registrar overrides (Pin to top, Move) with required reason and audit log · aid-delivery tracking · 30-min travel gap between buildings · planned vs actual | ✅ Built |
 | CSV export of the cause list; CSV import with sample file, column guide and row-by-row errors | ✅ Built |
 | Supabase Live mode: magic-link login, desk / registrar / viewer roles enforced by Row Level Security, one-click judge login, realtime updates on every board, automatic offline fallback, litigant lookup by case ID + last 4 phone digits | ✅ Built |
+| Installable offline-ready web app (service worker), guided 90-second demo, presenter shortcuts, About page with architecture · Lighthouse: mobile 90 / 100 / 100 / 100, desktop 100 across the board | ✅ Built |
 | Real SMS (needs DLT registration in India), OTP for litigant lookup | 🔜 Future |
 
 ## 🚀 Run it locally
@@ -164,7 +165,7 @@ npm run dev        # open http://localhost:3000
 
 | Command (inside `web/`) | What it does |
 |---|---|
-| `npm run dev` | Start the site on your laptop with live reload |
+| `npm run dev` | Start the site on your laptop with live reload (Demo mode; add `web/.env.local` from `.env.local.example` for Live mode) |
 | `npm test` | Run all automated tests |
 | `npm run build` | Make the optimised production build (what Vercel runs) |
 

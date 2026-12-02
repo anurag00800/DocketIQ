@@ -123,3 +123,9 @@ server) so clone/fetch/push work. Remove it with
   because the free email sender is rate-limited); judges use the one-click anonymous "Judge login" (viewer).
 - Fallback: if Supabase is unreachable while the site is open, it switches to Demo mode (localStorage).
   A full offline reload needs the PWA cache (Phase 5).
+
+## Demo flow (Phase 5)
+- Guided tour order: simulate → overrun → absent → Insights (= slide numbers) → register bail case → litigant view.
+  Registering first would change the 45-case set (Insights 3.1→0.6 instead of 3.9→0.5), so it comes after.
+- Presenter keys: R reset · S simulate · O overrun · A absent · I insights · L list · G register · ? help.
+- Offline: public/sw.js caches pages + /_next/static after one online visit; tested offline in headless Chrome.

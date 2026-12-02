@@ -611,4 +611,57 @@ gold. The green **Live** dot means you're connected.
 
 ---
 
-✅ **Next part:** polish and the unbreakable demo (Phase 5).
+---
+
+# 🛡️ PART 12: THE UNBREAKABLE DEMO (Phase 5)
+
+## 12.1 Works with no internet (PWA + service worker)
+- A **service worker** (`web/public/sw.js`) is a small helper the browser keeps for our site. On
+  the first visit it **saves** the main pages and every file they need on the device.
+- After that, the site opens even with **Wi-Fi off**, even after a full reload.
+- Pages always try the internet first (so you get the newest version) and use the saved copy only
+  when offline. The database (Supabase) is never cached, so Live mode stays truly live.
+- If the database can't be reached, the site switches to **Demo mode in about half a second**.
+- **PWA** = Progressive Web App. Phones can "Add to Home screen" and open DocketIQ like an app
+  (manifest + icons in `web/src/app/manifest.ts` and `icon.tsx`).
+
+**Tested in a real Chrome:** all 6 pages reloaded offline, and "Simulate full day" still worked
+offline (36 hearings listed).
+
+⚠️ It only works **after one online visit** on that device. **Open the site once on every laptop
+and phone you'll use**, with internet, before the event.
+
+## 12.2 Guided demo ("Start demo", bottom-left)
+A small card walks through the story. Every step can be done by hand or with **"Do it for me"**:
+1. A full day arrives → 2. A hearing overruns → 3. An advocate is absent → **4. Insights (the slide
+numbers)** → 5. A new bail case is registered and lands near the top → 6. The litigant view in Odia
+(Sushila Nayak's digits: **5249**).
+
+**Why this order?** If the bail case is registered *first*, the day has a different set of 45
+cases, so Insights would show 3.1 h → 0.6 h instead of the slides' 3.9 h → 0.5 h. Registering it
+after the comparison keeps the screen and the slides identical.
+
+If a read-only viewer presses Start demo, that device switches to Demo mode so every step works.
+The landing page's **"Start the 90-second demo"** button opens the tour directly.
+
+## 12.3 Presenter shortcuts (press ? to see them)
+**R** reset · **S** simulate full day · **O** first hearing overran +40 · **A** busiest advocate
+absent · **I** Insights · **L** cause list · **G** Register · **Esc** close the tour.
+(They don't fire while you're typing in a box.)
+
+## 12.4 Quality checks
+- **Projector:** checked at 1366×768 and 1280×720, at 100% and 125% zoom, on all main pages:
+  no sideways scrolling. Fixed a crowded header and overlapping time labels at 125%.
+- **Lighthouse** (Google's quality score, landing page):
+  mobile Performance 90 · Accessibility 100 · Best practices 100 · SEO 100;
+  desktop 100 · 100 · 100 · 100.
+- **Accessibility:** every text colour passes the contrast check; keyboard focus shows a gold
+  outline; animations switch off when the device asks for reduced motion.
+
+## 12.5 About page
+`/about`: the problem, our approach, an **architecture diagram**, built vs planned, data sources
+with links, and the team. Good to open if a judge asks "how does it all fit together?".
+
+> 🎤 **Say to a judge:** "DocketIQ is an installable web app. After one visit it runs fully
+> offline; with internet it syncs live across devices through Supabase; if the network drops
+> mid-hearing it falls back to offline mode in under a second, so the courtroom never waits on Wi-Fi."

@@ -22,9 +22,9 @@ const DAY0 = 630;
 const DAY1 = 840; // the morning session (10:30 AM to 2:00 PM), so names are readable
 const X = (m: number) => ((m - DAY0) / (DAY1 - DAY0)) * 100;
 const COLORS = {
-  high: "bg-[#EA580C] text-white",
+  high: "bg-[#C2410C] text-white",
   medium: "bg-[#F5B53A] text-[#3B2600]",
-  low: "bg-[#3B82F6] text-white",
+  low: "bg-[#2563EB] text-white",
 };
 
 type Stage = "fill" | "steady" | "overrun" | "done";
