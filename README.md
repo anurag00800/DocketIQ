@@ -1,35 +1,204 @@
-# DocketIQ – Legal-aid triage & dynamic cause lists
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="DocketIQ — legal-aid triage and dynamic cause lists for Odisha's district courts" width="100%">
+</p>
 
-**SOA TechXpress 2026 · TX-LAW-01 · Law**
-*Legal Aid Case Triage and Dynamic Cause-List Scheduling for Odisha's District Courts*
+<p align="center">
+  <a href="https://github.com/anurag00800/DocketIQ/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/anurag00800/DocketIQ/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Problem statement" src="https://img.shields.io/badge/problem-TX--LAW--01-E0A526?style=flat-square">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-0F1B33?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white">
+  <img alt="Vitest" src="https://img.shields.io/badge/tested_with-Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2A3D66?style=flat-square"></a>
+</p>
 
-**Live demo:** https://anurag00800.github.io/docketiq-prototype/  
-**Repo:** https://github.com/anurag00800/docketiq-prototype
+<p align="center">
+  <b><a href="https://anurag00800.github.io/docketiq-prototype/">▶ Try the live prototype</a></b>
+  &nbsp;·&nbsp; <a href="#-how-it-works">How it works</a>
+  &nbsp;·&nbsp; <a href="#-results-on-a-simulated-45-case-day">Results</a>
+  &nbsp;·&nbsp; <a href="#-run-it-locally">Run locally</a>
+  &nbsp;·&nbsp; <a href="#-team-docket_iq">Team</a>
+</p>
 
-## The problem
-District courts in Odisha publish a daily cause list that ignores how long hearings really take. Legal-aid cases, often undertrial prisoners from SC/ST and BPL families, wait months, and lawyers are double-booked across courtrooms. Nobody tracks whether legal aid was actually delivered.
+---
 
-## What DocketIQ does
-1. **Register**: describe the case in plain words; DocketIQ detects the case type (bail, BNSS 479 undertrial review, maintenance, domestic violence, motor accident, land, cheque bounce, wages, juvenile).
-2. **Triage**: an urgency score (0–100) with the reasons shown: days in custody, **BNSS Section 479** eligibility (half the maximum sentence served), SC/ST, BPL, woman/child/senior/disability, case age.
-3. **Schedule**: hearing time by case type plus an overrun buffer, **courtrooms in parallel** (10:30–4:30, lunch break), advocates matched by **skill and workload** with **no double-booking**. Low-urgency cases roll over to the next working days.
-4. **Re-plan**: one click for *Hearing overran +40 min* or *Advocate absent*; the list re-plans and every change is logged.
-5. **Track**: SMS to the litigant in **Odia and English**, a one-screen litigant view, hearing outcomes (held / adjourned), a fairness view (wait time for SC/ST, BPL, women, children) and a **manual list vs DocketIQ** comparison.
+## 🏛️ The problem
 
-DocketIQ is decision support: the presiding judge decides the final list, and every override is logged with a reason.
+Legal-aid allocation in Odisha's district courts is **manual**. Nobody measures how urgent a case
+is, matches its complexity to an available lawyer, or tracks whether aid was actually delivered.
+The results are repeated adjournments, long detention, and access gaps for **SC/ST and BPL**
+litigants.
 
-## Try it
-Open the live demo → **Today's cause list** → **Simulate full day (45 cases)**, then press **Hearing overran** and **Advocate absent**. Check **Insights** for the comparison and **Litigant view** for the Odia card.
-URL shortcuts: `?full=1#list` (full day), `?full=1&replan=1#insights`.
+Daily cause lists in Bhubaneswar and Cuttack also **ignore how long hearings really take**, so
+courtrooms sit idle in the morning and are overloaded in the afternoon.
 
-## Tech
-Single-file HTML/CSS/JavaScript prototype, no build step. Data is simulated and resets on reload.
-Planned production stack: Next.js + Supabase (PostgreSQL, Auth, Realtime), SMS gateway, Odia/English templates, CSV import from court case-management exports.
+<table>
+  <tr>
+    <td align="center" width="33%"><h2>72.6%</h2>of India's prisoners are undertrials<br><sub>NCRB, Prison Statistics India</sub></td>
+    <td align="center" width="33%"><h2>11,448</h2>undertrials in custody for 5+ years (end-2022)<br><sub>India Justice Report 2025</sub></td>
+    <td align="center" width="33%"><h2>3.1 h → 0.7 h</h2>average wait for urgent cases on our simulated day<br><sub>DocketIQ vs manual list</sub></td>
+  </tr>
+</table>
 
-## Not built yet (planned)
-Real OTP login, saved data, CSV import, travel time between court buildings, hearing-time estimates learned from real court data.
+## 💡 What DocketIQ does
 
-## Team DOCKET_IQ (ITER, SOA)
-Anurag Dandpat (Leader) · Samriddhi Priya · Anurag Pradhan · Unnati Gupta · Prabin Choudhury
+**DocketIQ is decision support** for the District Legal Services Authority (DLSA) desk and the
+court registry. **The presiding judge always decides the final list**, and every override is
+logged with a reason.
 
-*All cases and names in the demo are simulated. Hearing times are planning estimates, not court records.*
+## 🔄 How it works
+
+```mermaid
+flowchart LR
+    A["📝 <b>Register</b><br/>plain-words intake<br/>auto-detects case type"] --> B["⚖️ <b>Triage</b><br/>0–100 urgency score<br/>with reasons"]
+    B --> C["🗓️ <b>Schedule</b><br/>parallel courtrooms<br/>skill-matched advocates<br/>no double-booking"]
+    C --> D["🔁 <b>Re-plan</b><br/>overrun · absent advocate<br/>one click, every change logged"]
+    D --> E["📊 <b>Track</b><br/>Odia/English SMS preview<br/>litigant view · outcomes<br/>fairness · manual vs DocketIQ"]
+    style A fill:#0F1B33,color:#fff,stroke:#E0A526
+    style B fill:#0F1B33,color:#fff,stroke:#E0A526
+    style C fill:#0F1B33,color:#fff,stroke:#E0A526
+    style D fill:#0F1B33,color:#fff,stroke:#E0A526
+    style E fill:#0F1B33,color:#fff,stroke:#E0A526
+```
+
+<details>
+<summary><b>The urgency score, rule by rule</b> (click to open)</summary>
+
+| Rule | Points |
+|---|---|
+| Days in custody ÷ 12 | up to **25** |
+| **BNSS §479** (bail / undertrial): half the maximum sentence served → eligible now | **+25** |
+| ↳ eligible within 60 days / within 180 days | **+18** / **+8** |
+| ↳ first-time offender: eligible after **one-third** of the maximum sentence | same scale |
+| ↳ offence punishable by death or life imprisonment | §479 **does not apply** |
+| Criminal case with the accused in custody | **+8** |
+| Juvenile matter | **+10** |
+| Domestic violence (protection needed) | **+8** |
+| SC/ST · BPL | **+6** each |
+| Woman / child / senior citizen / disability | **+5** |
+| Pending 12+ months: months ÷ 6 | up to **12** |
+| Every legal-aid case (base) | **+6** |
+
+Score capped at 100. **High ≥ 45 · Medium ≥ 25 · Low below 25.** Every point appears on screen as
+a reason, so a registrar or judge can see exactly why a case ranks where it does.
+</details>
+
+<details>
+<summary><b>How the scheduler decides</b> (click to open)</summary>
+
+1. Sort cases: **pinned by the bench** first → **urgency score** (highest first) → **filing date** (oldest first).
+2. For each case, try every courtroom × every advocate and find the **earliest time** when both
+   the room **and** the advocate are free: no lunch overlap, a 5-minute buffer after each
+   hearing, and no advocate over 330 minutes a day.
+3. Prefer an advocate whose **skill matches** the case (criminal, family, civil, labour), then the
+   least-loaded one.
+4. Cases that don't fit **roll over** to the next working days (Sundays skipped), 8 per day,
+   lowest urgency first.
+
+A simple, explainable **greedy algorithm**: every decision can be read back in plain English.
+</details>
+
+## 📈 Results on a simulated 45-case day
+
+Same 45 simulated cases at the Bhubaneswar (Khurda) District Court, with a fixed random seed, so the
+numbers are identical on every run. The DocketIQ figures are measured **after** a hearing overran
+by 40 minutes **and** an advocate was marked absent.
+
+| | Manual cause list | **DocketIQ** |
+|---|:---:|:---:|
+| ⏱️ Average wait for high-urgency cases | 3.1 h | **0.7 h** |
+| 👥 Advocate double-bookings | 9 | **0** |
+| 🎯 Hearings with a skill-matched advocate | 63% | **100%** |
+
+> Measured with the prototype's engine ([`index.html`](index.html)); the new TypeScript engine is
+> being verified against the same seeded day.
+>
+> The manual baseline mirrors today's practice: filing order, fixed 20-minute slots, advocates in
+> rotation, no clash check. DocketIQ rolls **more** routine cases to later dates than the manual list,
+> because it refuses to overbook a courtroom or an advocate.
+
+## 🧱 Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Web app | **Next.js 16** (App Router) + **React 19** | Fast pages, one codebase for desk, registry and litigant views |
+| Language | **TypeScript** (strict) | Catches mistakes before they reach a courtroom |
+| UI | **Tailwind CSS 4** + **shadcn/ui** + **lucide** icons | Clean, accessible, government-grade look |
+| Charts | **Recharts** | Manual vs DocketIQ and fairness charts |
+| Engine | Pure TypeScript in `web/src/lib/engine` | No screen code, so it can be tested on its own |
+| Tests | **Vitest** | Every scoring rule and scheduling guarantee is checked automatically |
+| Storage | `localStorage` demo mode (offline) → **Supabase** (planned) | Venue Wi-Fi can't break the demo |
+| Hosting | **Vercel** | Redeploys on every push to `main` |
+| Fonts | Inter + Noto Sans Oriya | Full Odia support |
+
+## 🗺️ Status: built vs planned
+
+| Feature | Status |
+|---|:---:|
+| Working prototype (single-file HTML), [live on GitHub Pages](https://anurag00800.github.io/docketiq-prototype/) | ✅ Built |
+| Next.js + TypeScript project, automated tests, CI | ✅ Built |
+| Scheduling engine in TypeScript with full test suite | 🚧 In progress |
+| New screens: landing, register, cause-list board, insights, litigant view | ⏳ Next |
+| Hearing-duration prediction (P50 / P90 learned from recorded hearings) | ⏳ Planned |
+| Judge / registrar overrides with a full audit log | ⏳ Planned |
+| CSV import / export of the cause list | ⏳ Planned |
+| Supabase: login roles, live multi-device updates | ⏳ Optional |
+| Real SMS (needs DLT registration in India), OTP login | 🔜 Future |
+
+## 🚀 Run it locally
+
+You need [Node.js](https://nodejs.org) 20.9 or newer and [Git](https://git-scm.com).
+
+```bash
+git clone https://github.com/anurag00800/DocketIQ.git
+cd DocketIQ/web
+npm install
+npm run dev        # open http://localhost:3000
+```
+
+| Command (inside `web/`) | What it does |
+|---|---|
+| `npm run dev` | Start the site on your laptop with live reload |
+| `npm test` | Run all automated tests |
+| `npm run build` | Make the optimised production build (what Vercel runs) |
+
+The original single-file prototype is [`index.html`](index.html) in the repository root. Open it
+directly in any browser; it needs no installation.
+
+## 📁 Project structure
+
+```text
+DocketIQ/
+├── index.html            ← original prototype (kept unchanged as the backup demo)
+├── docs/
+│   ├── LEARN.md          ← beginner-friendly guide to how everything works
+│   └── assets/           ← images used in this README
+└── web/                  ← the new Next.js app
+    └── src/
+        ├── app/          ← pages (each folder is a web address)
+        ├── components/   ← reusable UI pieces
+        └── lib/engine/   ← triage + scheduling engine (pure TypeScript)
+```
+
+## 👥 Team DOCKET_IQ
+
+**Institute of Technical Education and Research (ITER), Siksha 'O' Anusandhan, Bhubaneswar**
+
+| | |
+|---|---|
+| **Anurag Dandpat** | Team leader · technical lead |
+| **Samriddhi Priya** | Team member |
+| **Anurag Pradhan** | Team member |
+| **Unnati Gupta** | Team member |
+| **Prabin Choudhury** | Team member |
+
+Built for the **SOA TechXpress 2026** offline final (4–5 December 2026, ITER campus).
+Disciplines: Law · Operations Research · Data Science.
+
+---
+
+<p align="center"><sub>
+⚠️ <b>All cases and names are simulated.</b> No real litigant data is used. Hearing times are
+planning estimates until learned from real court data. DocketIQ supports, and never replaces,
+the judgment of the court.
+</sub></p>
