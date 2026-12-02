@@ -1,0 +1,5 @@
+# Store text files with Unix line endings in git (avoids "LF will be replaced by CRLF" noise).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
