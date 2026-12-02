@@ -18,6 +18,11 @@
 //     free advocate today; a LOW urgency case waits for a later day instead.
 //  5. Cases that don't fit roll over to later working days: 8 per day, most urgent
 //     first, never more than 30 working days ahead.
+//
+// Phase 3 additions:
+//  • Hearing length comes from the duration model (learned P50 / P90) when one is given.
+//  • TRAVEL GAP: if an advocate has a hearing in another building, there must be at least
+//    30 minutes between the two hearings so they can walk across.
 
 import {
   ADVOCATES,
@@ -30,10 +35,12 @@ import {
   MAX_ADVOCATE_MINUTES,
   OVERFLOW_MAX_DAYS,
   OVERFLOW_PER_DAY,
+  TRAVEL_GAP,
   caseType,
   formatTime,
 } from "./reference";
-import { plannedMinutes } from "./triage";
+import { plannedMinutes } from "./duration";
+import type { DurationModel } from "./duration";
 import type { AdvocateLoad, CaseRecord, CourtId, Hearing, Overflow, PlanResult, Skill } from "./types";
 
 /** A busy period: [start, end) in minutes. */
@@ -66,6 +73,10 @@ export interface PlanOptions {
   fixed?: Hearing[];
   /** Advocates not available today. */
   absent?: string[];
+  /** Learned hearing times. Without it, the planning table is used. */
+  durations?: DurationModel | null;
+  /** Minutes needed between buildings (default 30; 0 turns the rule off). */
+  travelGap?: number;
 }
 
 interface RoomState {
@@ -73,7 +84,18 @@ interface RoomState {
   busy: Interval[];
 }
 interface AdvState extends AdvocateLoad {
-  busy: Interval[];
+  /** Booked periods, with the building each one is in. */
+  busy: { s: number; e: number; building: string }[];
+}
+
+/**
+ * The advocate's busy periods as seen from a room in `building`:
+ * a hearing in ANOTHER building is widened by the travel gap on both sides.
+ */
+function advBusyFrom(adv: AdvState, building: string, gap: number): Interval[] {
+  return adv.busy.map((b) =>
+    b.building === building || gap <= 0 ? ([b.s, b.e] as Interval) : ([b.s - gap, b.e - BUFFER + gap] as Interval),
+  );
 }
 
 export function plan(cases: CaseRecord[], court: CourtId, options: PlanOptions = {}): PlanResult {
@@ -81,7 +103,13 @@ export function plan(cases: CaseRecord[], court: CourtId, options: PlanOptions =
   const fixed = options.fixed ?? [];
   const absent = new Set(options.absent ?? []);
   const log: string[] = [];
-  const rooms: RoomState[] = COURTS[court].rooms.map((_, index) => ({ index, busy: [] }));
+  const rooms: (RoomState & { building: string })[] = COURTS[court].rooms.map((r, index) => ({
+    index,
+    building: r.building,
+    busy: [],
+  }));
+  const durations = options.durations ?? null;
+  const gap = options.travelGap ?? TRAVEL_GAP;
   const advs: AdvState[] = ADVOCATES[court]
     .filter((a) => !absent.has(a.name))
     .map((a) => ({ name: a.name, skills: a.skills, minutes: 0, hearings: 0, busy: [] }));
@@ -91,7 +119,7 @@ export function plan(cases: CaseRecord[], court: CourtId, options: PlanOptions =
     rooms[h.room].busy.push([h.start, h.end + BUFFER]);
     const a = advs.find((x) => x.name === h.advocate);
     if (a) {
-      a.busy.push([h.start, h.end + BUFFER]);
+      a.busy.push({ s: h.start, e: h.end + BUFFER, building: rooms[h.room].building });
       a.minutes += h.end - h.start;
       a.hearings++;
     }
@@ -110,15 +138,16 @@ export function plan(cases: CaseRecord[], court: CourtId, options: PlanOptions =
 
   for (const c of order) {
     const skill: Skill = caseType(c.type).skill;
-    const dur = plannedMinutes(c);
+    const dur = plannedMinutes(c, durations);
     const need = dur + BUFFER;
-    let best: { cost: number; t: number; room: RoomState; adv: AdvState; match: boolean } | null = null;
+    let best: { cost: number; t: number; room: (typeof rooms)[number]; adv: AdvState; match: boolean } | null = null;
 
     // Step 2: try every room × every advocate.
     for (const room of rooms) {
       for (const adv of advs) {
         const match = adv.skills.includes(skill);
         if (adv.minutes + dur > MAX_ADVOCATE_MINUTES) continue; // would exceed the daily cap
+        const advBusy = advBusyFrom(adv, room.building, gap); // includes the travel gap
 
         // Find a time when the room AND the advocate are both free.
         // Look for the room's first free time, then check the advocate at that time;
@@ -127,7 +156,7 @@ export function plan(cases: CaseRecord[], court: CourtId, options: PlanOptions =
         for (let g = 0; g < 60; g++) {
           const tr = freeAt(room.busy, t as number, need);
           if (tr === null) { t = null; break; }
-          const ta = freeAt(adv.busy, tr, need);
+          const ta = freeAt(advBusy, tr, need);
           if (ta === null) { t = null; break; }
           if (ta === tr) { t = tr; break; } // both free at the same moment
           t = ta;
@@ -147,7 +176,7 @@ export function plan(cases: CaseRecord[], court: CourtId, options: PlanOptions =
     // Step 4: book it, unless the only option is an unmatched advocate for a low-urgency case.
     if (best && (best.match || c.triage.level !== "low")) {
       best.room.busy.push([best.t, best.t + need]);
-      best.adv.busy.push([best.t, best.t + need]);
+      best.adv.busy.push({ s: best.t, e: best.t + need, building: best.room.building });
       best.adv.minutes += dur;
       best.adv.hearings++;
       scheduled.push({

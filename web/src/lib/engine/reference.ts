@@ -37,14 +37,22 @@ export const COURTS: Record<CourtId, Court> = {
     name: "Bhubaneswar (Khurda) District Court",
     odia: "ଭୁବନେଶ୍ୱର",
     code: "KHD",
-    rooms: [{ name: "Court 1 · ADJ" }, { name: "Court 2 · CJM" }, { name: "Court 3 · Family" }],
+    rooms: [
+      { name: "Court 1 · ADJ", building: "Main block" },
+      { name: "Court 2 · CJM", building: "Main block" },
+      { name: "Court 3 · Family", building: "Family Court building" },
+    ],
   },
   CTC: {
     id: "CTC",
     name: "Cuttack District Court",
     odia: "କଟକ",
     code: "CTC",
-    rooms: [{ name: "Court 1 · ADJ" }, { name: "Court 2 · JMFC" }, { name: "Court 3 · Family" }],
+    rooms: [
+      { name: "Court 1 · ADJ", building: "Main block" },
+      { name: "Court 2 · JMFC", building: "Main block" },
+      { name: "Court 3 · Family", building: "Family Court building" },
+    ],
   },
 };
 
@@ -75,6 +83,8 @@ export const NOON = 720; // 12:00 PM (used for "idle morning" minutes)
 export const BUFFER = 5;
 /** Most minutes one advocate can be booked in a day. */
 export const MAX_ADVOCATE_MINUTES = 330;
+/** Minutes an advocate needs to walk between two different court buildings. */
+export const TRAVEL_GAP = 30;
 /** Cases rolled over per later working day. */
 export const OVERFLOW_PER_DAY = 8;
 /** Furthest a case can be rolled over, in working days. */

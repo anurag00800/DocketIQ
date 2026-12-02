@@ -110,6 +110,7 @@ by 40 minutes **and** an advocate was marked absent.
 | ⏱️ Average wait for high-urgency cases | 3.9 h | **0.5 h** |
 | 👥 Advocate double-bookings | 16 | **0** |
 | 🎯 Hearings with a skill-matched advocate | 50% | **100%** |
+| 🚶 Advocate travel conflicts between buildings | 19 | **0** |
 | 🏛️ Idle courtroom minutes before noon | 25 | **0** |
 | 🌇 Minutes running past 4:30 PM | 130 | **0** |
 
@@ -130,7 +131,8 @@ by 40 minutes **and** an advocate was marked absent.
 | UI | **Tailwind CSS 4** + **shadcn/ui** + **lucide** icons | Clean, accessible, government-grade look |
 | Charts | **Recharts** | Manual vs DocketIQ and fairness charts |
 | Engine | Pure TypeScript in `web/src/lib/engine` | No screen code, so it can be tested on its own |
-| Tests | **Vitest** | Every scoring rule and scheduling guarantee is checked automatically |
+| Tests | **Vitest** (70 tests) | Every scoring rule and scheduling guarantee is checked automatically |
+| Motion | **Motion** (`motion/react`) | Re-plans you can see: hearings glide to their new slots; respects reduce-motion |
 | Storage | `localStorage` demo mode (offline) → **Supabase** (planned) | Venue Wi-Fi can't break the demo |
 | Hosting | **Vercel** | Redeploys on every push to `main` |
 | Fonts | Inter + Noto Sans Oriya | Full Odia support |
@@ -143,9 +145,9 @@ by 40 minutes **and** an advocate was marked absent.
 | Next.js + TypeScript project, automated tests, CI | ✅ Built |
 | Scheduling engine in TypeScript (triage, BNSS 479 incl. first-time-offender rule, scheduler, re-plan, metrics) with 50 automated tests | ✅ Built |
 | Website: landing page, plain-words register with live triage, cause-list board (simulate, overrun, absent, outcomes, change log), insights, Odia litigant view | ✅ Built |
-| Hearing-duration prediction (P50 / P90 learned from recorded hearings) | ⏳ Planned |
-| Judge / registrar overrides with a full audit log | ⏳ Planned |
-| CSV import / export of the cause list | ⏳ Planned |
+| Hearing-duration prediction: P50 / P90 per case type, blended with the planning table (weight n ÷ (n+10)), learns from every held hearing | ✅ Built |
+| Judge / registrar overrides (Pin to top, Move) with required reason and audit log · aid-delivery tracking · 30-min travel gap between buildings · planned vs actual | ✅ Built |
+| CSV export of the cause list; CSV import with sample file, column guide and row-by-row errors | ✅ Built |
 | Supabase: login roles, live multi-device updates | ⏳ Optional |
 | Real SMS (needs DLT registration in India), OTP login | 🔜 Future |
 

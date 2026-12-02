@@ -8,14 +8,15 @@
 // advocate shown are exactly what "Register" will give.
 
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ClipboardPen, Sparkles, Wand2 } from "lucide-react";
+import { CalendarCheck, Check as CheckIcon, ChevronDown, ClipboardPen, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ReasonList, ScoreRing, UrgencyChip } from "@/components/urgency";
-import { BUFFER, CASE_TYPES, COURTS, caseType, detect, formatTime, plannedMinutes, registerCase } from "@/lib/engine";
+import { BUFFER, CASE_TYPES, COURTS, caseType, detect, formatTime, modelOf, plannedMinutes, registerCase } from "@/lib/engine";
 import type { CaseInput, CaseTypeId, CourtId, Flags } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
 import { fmtDate, hearingDate, levelLabel, roomName } from "@/lib/present";
@@ -46,6 +47,7 @@ export function RegisterForm() {
   const [flags, setFlags] = useState<Flags>(NO_FLAGS);
   const [longHearing, setLongHearing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [celebrate, setCelebrate] = useState<null | { name: string; score: number; slot: string }>(null);
 
   const detection = useMemo(() => detect(text), [text]);
   const type: CaseTypeId = chosenType ?? detection.type ?? "bail";
@@ -103,12 +105,11 @@ export function RegisterForm() {
     }
     register(input);
     const h = preview.hearing;
-    toast.success(
-      `Registered ${input.name}: urgency ${preview.rec.triage.score}. ` +
-        (h ? `${formatTime(h.start)} today, ${roomName(court, h.room)}, ${h.advocate}.` : `Next date ${fmtDate(hearingDate(preview.after, id))}.`),
-    );
+    const slot = h ? `${formatTime(h.start)} today · ${roomName(court, h.room)} · ${h.advocate}` : `Next date ${fmtDate(hearingDate(preview.after, id))}`;
+    toast.success(`Registered ${input.name}: urgency ${preview.rec.triage.score}. ${slot}.`);
     setHighlight(id);
-    router.push("/app/list");
+    setCelebrate({ name: input.name, score: preview.rec.triage.score, slot });
+    setTimeout(() => router.push("/app/list"), 1300);
   }
 
   const t = preview.rec.triage;
@@ -118,7 +119,7 @@ export function RegisterForm() {
     <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-start">
       <div className="space-y-4">
         {/* ---------- Step 1 ---------- */}
-        <section className="rounded-2xl border border-border bg-white p-5 shadow-xs">
+        <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-border md:p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-bold">
               <span className="grid size-7 place-items-center rounded-full bg-navy text-xs text-gold">1</span>
@@ -132,22 +133,29 @@ export function RegisterForm() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="e.g. My brother has been in jail for 14 months in a theft case. Maximum punishment is 3 years…"
-            className="mt-3 min-h-32 text-base"
+            className="mt-3 min-h-36 rounded-2xl border-0 bg-secondary/60 p-4 text-base leading-relaxed ring-1 ring-transparent transition focus-visible:bg-white focus-visible:ring-gold/60"
             aria-label="Describe the case in plain words"
           />
           {/* Live detection */}
           <div className="mt-3 flex min-h-7 flex-wrap items-center gap-2 text-sm" aria-live="polite">
             {detection.type ? (
               <>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-xs font-bold text-white">
+                <motion.span
+                  key={detection.type}
+                  initial={{ opacity: 0, scale: 0.7, y: 4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 22 }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-xs font-bold text-white shadow-md shadow-navy/20"
+                >
                   <Sparkles className="size-3.5 text-gold" aria-hidden />
                   {caseType(detection.type).name}
-                </span>
+                </motion.span>
                 <span className="text-xs text-muted-foreground">{detection.confidenceLabel} confidence · matched:</span>
-                {detection.matched.map((w) => (
-                  <span key={w} className="rounded-md bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">
+                {detection.matched.map((w, k) => (
+                  <motion.span key={w} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * k }}
+                    className="rounded-md bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">
                     {w}
-                  </span>
+                  </motion.span>
                 ))}
                 {detection.extracted.custodyDays !== undefined && (
                   <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs">custody {detection.extracted.custodyDays} days</span>
@@ -186,7 +194,7 @@ export function RegisterForm() {
         </section>
 
         {/* ---------- Step 2 ---------- */}
-        <section className="rounded-2xl border border-border bg-white shadow-xs">
+        <section className="rounded-3xl bg-white shadow-sm ring-1 ring-border">
           <button
             type="button"
             onClick={() => setMoreOpen((o) => !o)}
@@ -238,7 +246,8 @@ export function RegisterForm() {
       </div>
 
       {/* ---------- Live preview ---------- */}
-      <aside className="rounded-2xl border border-border bg-white p-5 shadow-sm lg:sticky lg:top-20" aria-live="polite">
+      <aside className="relative overflow-hidden rounded-3xl bg-white p-5 shadow-xl shadow-navy/5 ring-1 ring-border md:p-6 lg:sticky lg:top-24" aria-live="polite">
+        <div className="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full bg-[radial-gradient(circle,rgba(224,165,38,0.18),transparent_65%)]" aria-hidden />
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Live triage preview</h2>
           <span className="text-xs text-muted-foreground">Nothing saved until you register</span>
@@ -277,17 +286,24 @@ export function RegisterForm() {
           <dd className="font-semibold">{caseType(type).name}</dd>
           <dt className="text-muted-foreground">Planned time</dt>
           <dd className="font-semibold">
-            {plannedMinutes(input)} min + {BUFFER} min buffer
+            {plannedMinutes(input, modelOf(day))} min + {BUFFER} min buffer
+            <span className="block text-xs font-normal text-muted-foreground">{day.useLearnedDurations ? "learned from past hearings" : "planning table"}</span>
           </dd>
           <dt className="text-muted-foreground">Slot</dt>
           <dd className="font-semibold">
-            {h ? (
-              <>
-                {formatTime(h.start)} today · {roomName(court, h.room)}
-              </>
-            ) : (
-              <>Next date: {fmtDate(hearingDate(preview.after, id))}</>
-            )}
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={h ? `${h.start}-${h.room}` : "later"}
+                initial={{ opacity: 0, rotateX: -80, y: -6 }}
+                animate={{ opacity: 1, rotateX: 0, y: 0 }}
+                exit={{ opacity: 0, rotateX: 80, y: 6 }}
+                transition={{ duration: 0.35 }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-2.5 py-1 text-white"
+              >
+                <CalendarCheck className="size-3.5 text-gold" aria-hidden />
+                {h ? <>{formatTime(h.start)} today · {roomName(court, h.room)}</> : <>Next date: {fmtDate(hearingDate(preview.after, id))}</>}
+              </motion.span>
+            </AnimatePresence>
           </dd>
           <dt className="text-muted-foreground">Advocate</dt>
           <dd className="font-semibold">
@@ -306,11 +322,34 @@ export function RegisterForm() {
           </dd>
         </dl>
 
-        <Button onClick={submit} className="mt-6 h-11 w-full bg-navy text-base font-bold" size="lg">
+        <Button onClick={submit} className="diq-shine mt-6 h-12 w-full rounded-xl bg-navy text-base font-bold" size="lg">
           <ClipboardPen aria-hidden /> Register and re-plan the day
         </Button>
         <p className="mt-2 text-center text-xs text-muted-foreground">Case number {id} · decision support only</p>
       </aside>
+
+      <AnimatePresence>
+        {celebrate && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 grid place-items-center bg-navy/80 backdrop-blur-sm" role="status" aria-live="assertive">
+            <motion.div initial={{ scale: 0.8, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              className="relative mx-4 w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl">
+              {[0, 1, 2].map((i) => (
+                <motion.span key={i} className="absolute top-12 left-1/2 size-16 -translate-x-1/2 rounded-full border-2 border-gold"
+                  initial={{ scale: 0.6, opacity: 0.9 }} animate={{ scale: 2.6 + i * 0.6, opacity: 0 }} transition={{ duration: 1.2, delay: 0.1 + i * 0.15 }} />
+              ))}
+              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 400, damping: 15, delay: 0.1 }}
+                className="relative mx-auto grid size-16 place-items-center rounded-full bg-gold text-navy shadow-lg shadow-gold/40">
+                <CheckIcon className="size-8" strokeWidth={3} aria-hidden />
+              </motion.span>
+              <p className="mt-5 text-xl font-extrabold">Case registered</p>
+              <p className="mt-1 text-sm text-muted-foreground">{celebrate.name} · urgency {celebrate.score}</p>
+              <p className="mt-3 rounded-xl bg-secondary px-3 py-2 text-sm font-semibold">{celebrate.slot}</p>
+              <p className="mt-3 text-xs text-muted-foreground">Opening the cause list…</p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

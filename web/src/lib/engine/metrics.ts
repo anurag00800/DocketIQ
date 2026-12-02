@@ -1,8 +1,10 @@
 // metrics.ts — measure a cause list, so manual and DocketIQ can be compared fairly.
 // Every number here is COMPUTED from the lists. Nothing is typed in by hand.
 
-import { BUFFER, DAY_END, DAY_START, LUNCH_END, LUNCH_START, NOON } from "./reference";
+import { BUFFER, COURTS, DAY_END, DAY_START, LUNCH_END, LUNCH_START, NOON, TRAVEL_GAP } from "./reference";
 import { manualList } from "./manual";
+import { modelOf } from "./replan";
+import type { CourtId } from "./types";
 import type { CaseRecord, DayState, Hearing } from "./types";
 
 export interface GroupWait {
@@ -20,6 +22,8 @@ export interface ListMetrics {
   urgentWaitHours: number;
   /** Pairs of hearings where the same advocate is booked in two places at once. */
   doubleBookings: number;
+  /** Times an advocate has back-to-back hearings in different buildings with less than 30 minutes to walk. */
+  travelConflicts: number;
   /** % of today's hearings where the advocate has the right skill. */
   skillMatchPct: number;
   /** Minutes courtrooms stand empty between 10:30 and 12:00 on the day (all rooms added). */
@@ -50,6 +54,23 @@ export function countDoubleBookings(hearings: Hearing[]): number {
     for (let i = 0; i < list.length; i++)
       for (let j = i + 1; j < list.length; j++)
         if (list[i].start < list[j].end && list[j].start < list[i].end) n++;
+  }
+  return n;
+}
+
+/** Back-to-back hearings of one advocate in different buildings, less than 30 minutes apart. */
+export function countTravelConflicts(hearings: Hearing[], court: CourtId): number {
+  const building = (room: number) => COURTS[court].rooms[room]?.building;
+  const byAdv = new Map<string, Hearing[]>();
+  for (const h of hearings) byAdv.set(h.advocate, [...(byAdv.get(h.advocate) ?? []), h]);
+  let n = 0;
+  for (const list of byAdv.values()) {
+    const sorted = list.slice().sort((a, b) => a.start - b.start);
+    for (let i = 1; i < sorted.length; i++) {
+      const a = sorted[i - 1];
+      const b = sorted[i];
+      if (building(a.room) !== building(b.room) && b.start - a.end < TRAVEL_GAP) n++;
+    }
   }
   return n;
 }
@@ -100,6 +121,7 @@ export function measure(
   overflowIds: string[],
   rooms: number,
   buffer: number,
+  court: CourtId = "BBSR",
 ): ListMetrics {
   const byId = new Map(cases.map((c) => [c.id, c]));
   const level = (h: { caseId: string }) => byId.get(h.caseId)?.triage.level;
@@ -110,6 +132,7 @@ export function measure(
     urgentListed: urgent.length,
     urgentWaitHours: avg(urgent.map((h) => h.start - DAY_START)) / 60,
     doubleBookings: countDoubleBookings(planned),
+    travelConflicts: countTravelConflicts(planned, court),
     skillMatchPct: planned.length ? (planned.filter((h) => h.skillMatch).length / planned.length) * 100 : 0,
     idleMorningMinutes: idleMorning(actual, rooms, buffer),
     afternoonOverrunMinutes: actual.reduce((s, h) => s + Math.max(0, h.end - Math.max(h.start, DAY_END)), 0),
@@ -126,10 +149,10 @@ export function measure(
 /** Manual list vs DocketIQ on exactly the same cases. */
 export function compare(day: DayState): Comparison {
   const rooms = new Set(day.scheduled.map((h) => h.room)).size || 3;
-  const manual = manualList(day.cases, day.court);
+  const manual = manualList(day.cases, day.court, modelOf(day));
   return {
     cases: day.cases.length,
-    manual: measure(day.cases, manual.scheduled, manual.overflow, Math.max(rooms, 3), 0),
-    docketiq: measure(day.cases, day.scheduled, day.overflow.map((o) => o.caseId), Math.max(rooms, 3), BUFFER),
+    manual: measure(day.cases, manual.scheduled, manual.overflow, Math.max(rooms, 3), 0, day.court),
+    docketiq: measure(day.cases, day.scheduled, day.overflow.map((o) => o.caseId), Math.max(rooms, 3), BUFFER, day.court),
   };
 }

@@ -6,6 +6,7 @@
 
 import { CASE_TYPES, COURTS, DAY_START, caseType } from "./reference";
 import { advocateAbsent, busiestAdvocate, makeCaseRecord, overrun, replanDay } from "./replan";
+import { seedHistory } from "./duration";
 import type { CaseInput, CaseTypeId, CourtId, DayState, Flags } from "./types";
 
 /** The seeds the old prototype used (kept so we can prove the port is exact). */
@@ -100,6 +101,10 @@ export function makeSimulatedCase(
 }
 
 export interface DemoOptions {
+  /** Plan with learned P50/P90 hearing times (default false: the planning table, so the pitch numbers stay put). */
+  learnedDurations?: boolean;
+  /** Keep 30 minutes between buildings (default true). */
+  travelGap?: boolean;
   /** Random seed. Default: DEMO_SEEDS for this court (BBSR 2026, CTC 2027). */
   seed?: number;
   /** How many random cases in the morning list (before the featured case). Default 18. */
@@ -141,8 +146,24 @@ export function createDemoDay(court: CourtId = "BBSR", opts: DemoOptions = {}): 
     rngExtra: extra.state,
     firstTimeRate,
     nextIndex: n + 1,
+    history: seedHistory(seed),
+    useLearnedDurations: opts.learnedDurations ?? false,
+    travelGap: opts.travelGap ?? true,
   };
+  stampRegistration(day);
   return replanDay(day);
+}
+
+/**
+ * Give simulated cases a registration date 1–21 days ago (for aid-delivery tracking).
+ * Derived from the case number, so it never disturbs the random streams above.
+ */
+function stampRegistration(day: DayState) {
+  for (const c of day.cases) {
+    if (c.registeredDaysAgo !== undefined) continue;
+    const k = Number(c.id.split("/").pop()) || 0;
+    c.registeredDaysAgo = 1 + ((k * 7919 + 13) % 21);
+  }
 }
 
 /** "Simulate full day": keep adding simulated cases until there are `n`, then re-plan. */
@@ -156,6 +177,7 @@ export function simulateFullDay(day: DayState, n = 45, now = DAY_START): DayStat
   }
   d.rng = rng.state;
   d.rngExtra = extra.state;
+  stampRegistration(d);
   const after = replanDay(d);
   after.log.unshift({
     seq: (after.log[0]?.seq ?? 0) + 1,

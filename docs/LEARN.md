@@ -434,5 +434,111 @@ Reset demo puts back the exact seeded morning list (seed 2026), so every demo st
 
 ---
 
-✅ **Next part (Phase 3):** duration prediction (learning how long hearings really take),
-judge overrides, aid-delivery tracking.
+---
+
+# ⏱️ PART 10: WHAT JUDGES WILL ASK ABOUT — built in Phase 3
+
+## 10.1 Duration prediction (learning how long hearings really take)
+
+**The problem:** the old list says "a land case takes 30 minutes". In real life it often takes
+40. So the afternoon overflows.
+
+**Our fix, in 3 steps** (file: `web/src/lib/engine/duration.ts`):
+
+1. **Write down how long each hearing really took.** When a hearing is marked *Held*, the
+   desk types the real minutes (the box is already filled with the planned time).
+2. **For each case type, find two numbers from those records:**
+   - **P50 ("typical")**: line up all the times from shortest to longest and take the one in
+     the **middle**. Half the hearings were shorter, half were longer.
+     Example: 10, 20, 30, 40 minutes → P50 = 25.
+   - **P90 ("long")**: 9 out of 10 hearings finished within this time. We use it for hearings
+     marked "long".
+3. **Don't trust a few records too much. Blend them with the old table:**
+
+   > planned time = **w** × (data) + (1 − **w**) × (table), where **w = n ÷ (n + 10)**
+
+   - n = number of records for that case type
+   - 0 records → w = 0 → 100% table
+   - 10 records → w = 0.5 → half data, half table
+   - 90 records → w = 0.9 → mostly data
+
+   It's like a new cricket coach: after one match he doesn't throw away everything he knew.
+   After 90 matches, he trusts what he has seen.
+
+**In the demo:** we start with **300 simulated past hearings** (fixed seed). Insights shows a
+card per case type: planned vs learned P50/P90 and how many records it learned from. **Real court
+data would replace the simulated history; the method stays the same.**
+
+**The switch:** the cause list has a **"Hearing times: Planning table / Learned P50/P90"**
+switch. The default is the planning table, so the pitch numbers stay exactly as on the slides.
+Flip it to see the scheduler plan with learned times live.
+
+> 🎤 **Say to a judge:** "We predict hearing length per case type from past hearings: the median
+> (P50) for normal hearings and P90 for long ones. With few records we lean on the planning
+> table, and trust the data more as it grows: weight = n over n plus 10. Every held hearing
+> makes the model better."
+
+## 10.2 Judge / registrar overrides
+
+On any hearing: **Pin to top** or **Move** (choose room and time). **A reason is required.**
+- The log records **who** (Presiding judge / Registrar), **when**, **what** and **why**.
+- The engine re-plans everyone else around the change.
+- A "Move" is refused, with a plain message, if it would cross lunch, run past 4:30, clash with
+  another hearing in that room, or leave no advocate free.
+- A moved hearing **stays where the judge put it** in later re-plans (unless its advocate goes
+  absent).
+
+> 🎤 **Say to a judge:** "The bench always has the last word. Overrides need a reason and are
+> audited. The system plans around them; it never undoes them."
+
+## 10.3 Aid-delivery tracking (was legal aid actually delivered?)
+
+Each case moves through: **registered → advocate assigned → first hearing → outcome**.
+Insights shows the counts at each step, the **average days to get an advocate**, and **held vs
+adjourned**, overall and for SC/ST, BPL, women and children. Adjournment reasons are counted too.
+*(Registration dates of the simulated cases are simulated.)*
+
+## 10.4 Travel gap between buildings
+
+Court 1 and Court 2 are in the **Main block**; Court 3 is in the **Family Court building**. A lawyer
+can't be in two buildings at once, so the scheduler keeps **at least 30 minutes** between a
+lawyer's hearings in different buildings.
+- Bhubaneswar pitch day: manual list **19 travel conflicts**, DocketIQ **0**.
+- This did **not** change our main slide numbers (3.9 → 0.5 h, 16 → 0, 50% → 100%).
+
+## 10.5 CSV import and export
+
+- **Export CSV:** downloads today's cause list as a spreadsheet file (opens in Excel).
+- **Import CSV:** add many cases at once. Download the sample file, fill it in, upload.
+  Only `name` is required; the case type is detected from the description if empty. Every bad
+  row is explained (e.g. *"Row 4: unknown type "robbery""*) and nothing is saved until you
+  press Import.
+
+## 10.6 Planned vs actual
+
+After you mark hearings held with real minutes, the board shows a thin bar under each held
+hearing (green = on time, red = longer than planned), plus a "Planned vs actual" panel.
+
+## 10.7 Motion design (why the site moves)
+
+The motion explains what the engine does: when the day re-plans, every hearing **glides** to its
+new slot (even into another courtroom) and moved ones glow gold. Numbers count up. On a phone
+with "reduce motion" turned on, everything still works with no animation. Library: **Motion**
+(`motion/react`).
+
+## 10.8 Numbers check (Phase 3)
+
+| Bhubaneswar pitch day | Manual | DocketIQ |
+|---|---|---|
+| Urgent wait | 3.9 h | 0.5 h |
+| Double-bookings | 16 | 0 |
+| Skill match | 50% | 100% |
+| **Travel conflicts (new)** | **19** | **0** |
+| *If "Learned P50/P90" is switched on:* urgent wait · double-bookings · skill | *3.8 h · 8 · 53%* | *0.6 h · 0 · 100%* |
+
+70 automated tests now check all of this (duration model, overrides + re-plan, travel gap,
+CSV, aid tracking, and that the slide numbers never change silently).
+
+---
+
+✅ **Next part:** Supabase (optional) or polish + the unbreakable demo.

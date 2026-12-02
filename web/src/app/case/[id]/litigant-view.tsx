@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { motion } from "motion/react";
 import { CalendarDays, Clock, FileText, MapPin, Phone, User } from "lucide-react";
 import { COURTS, caseType, formatTime } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
@@ -39,7 +40,8 @@ export function LitigantView() {
         <div className="flex rounded-lg border border-border bg-white p-0.5 text-sm" role="group" aria-label="Language">
           {(["od", "en"] as Lang[]).map((l) => (
             <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
-              className={cn("rounded-md px-3 py-1.5 font-semibold", lang === l ? "bg-navy text-white" : "text-muted-foreground")}>
+              className={cn("relative z-10 rounded-md px-3 py-1.5 font-semibold transition-colors", lang === l ? "text-white" : "text-muted-foreground")}>
+              {lang === l && <motion.span layoutId="lit-lang" className="absolute inset-0 -z-10 rounded-md bg-navy" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
               {l === "od" ? <span className="font-odia">ଓଡ଼ିଆ</span> : "English"}
             </button>
           ))}
@@ -70,10 +72,16 @@ function LitigantCard({ day, caseId, lang }: { day: DayState; caseId: string; la
   const status = c.status === "held" ? t.held : c.status === "adjourned" ? t.adjourned : h ? t.listed : t.later;
 
   return (
-    <article className={cn("overflow-hidden rounded-3xl border border-border bg-white shadow-sm", od && "font-odia")}>
-      <div className="bg-navy p-5 text-white">
+    <motion.article
+      initial={{ opacity: 0, y: 28, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 160, damping: 20 }}
+      className={cn("overflow-hidden rounded-3xl bg-white shadow-xl shadow-navy/10 ring-1 ring-border", od && "font-odia")}
+    >
+      <div className="relative overflow-hidden bg-navy p-6 text-white">
+        <div className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full bg-[radial-gradient(circle,rgba(224,165,38,0.35),transparent_65%)]" aria-hidden />
         <p className="text-sm text-white/70">{t.title}</p>
-        <p className="tabular mt-1 text-4xl font-extrabold tracking-tight">{h ? formatTime(h.start) : fmtDate(date, lang)}</p>
+        <motion.p key={lang} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="tabular relative mt-1 text-5xl font-extrabold tracking-tight">{h ? formatTime(h.start) : fmtDate(date, lang)}</motion.p>
         <p className="mt-1 text-white/85">{h ? fmtDate(date, lang) : t.later}</p>
         <p className="mt-3 text-sm text-white/75">{c.name} · {od ? caseType(c.type).odia : caseType(c.type).name}</p>
         <p className="text-xs text-white/50">{c.id}</p>
@@ -98,11 +106,11 @@ function LitigantCard({ day, caseId, lang }: { day: DayState; caseId: string; la
         <p className="mt-1 text-sm leading-relaxed">{smsText(day, c, lang)}</p>
       </div>
       <div className="p-5 pt-0">
-        <a href="tel:15100" className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold font-bold text-navy">
+        <a href="tel:15100" className="diq-shine mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold font-bold text-navy">
           <Phone className="size-4" aria-hidden /> {t.call} · 15100
         </a>
       </div>
-    </article>
+    </motion.article>
   );
 }
 
