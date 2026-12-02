@@ -65,13 +65,17 @@ room AND a skill-matched advocate are free, no lunch overlap; overflow rolls to 
 days (Sundays skipped), 8 per day, up to 30 days out.
 
 ### Pitch numbers (45-case simulated day)
-Already on our slides and in the pitch:
-- urgent-case wait 3.1 h → 0.7 h
-- advocate double-bookings 9 → 0
-- skill-matched hearings 63% → 100%
+Team decision (3 Dec 2026): use **seed 2026** (BBSR; CTC = 2027). Bhubaneswar, 45 cases, after a
+40-min overrun and the busiest advocate absent (`pitchScenario()` in simulate.ts):
+- urgent-case wait 3.9 h → 0.5 h (exact 3.94 → 0.50)
+- advocate double-bookings 16 → 0
+- skill-matched hearings 50% → 100%
 
-"Simulate full day" MUST use a FIXED SEED so the numbers are identical on every run. If the new
-engine gives different numbers, tell the team; never quietly change or fake them.
+The old slides said 3.1 → 0.7, 9 → 0, 63% → 100%: those are the prototype's seed-7 numbers, which
+the engine still reproduces exactly (tested). The slides must be updated to the seed-2026 numbers.
+
+"Simulate full day" MUST use a FIXED SEED so the numbers are identical on every run. If the
+engine's numbers change, tell the team; never quietly change or fake them.
 
 ## Stack
 Next.js (App Router) + TypeScript + Tailwind + shadcn/ui + lucide-react + Recharts. Engine in

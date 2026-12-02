@@ -8,8 +8,11 @@ import { CASE_TYPES, COURTS, DAY_START, caseType } from "./reference";
 import { advocateAbsent, busiestAdvocate, makeCaseRecord, overrun, replanDay } from "./replan";
 import type { CaseInput, CaseTypeId, CourtId, DayState, Flags } from "./types";
 
-/** The seeds the prototype used (BBSR 7, CTC 11): they produced the slide numbers. */
+/** The seeds the old prototype used (kept so we can prove the port is exact). */
 export const PROTOTYPE_SEEDS: Record<CourtId, number> = { BBSR: 7, CTC: 11 };
+
+/** The seeds DocketIQ uses for its demo and pitch numbers (team decision, 3 Dec 2026). */
+export const DEMO_SEEDS: Record<CourtId, number> = { BBSR: 2026, CTC: 2027 };
 
 const MOD = 2147483647;
 /** One step of the Park–Miller generator: returns [number between 0 and 1, next state]. */
@@ -97,7 +100,7 @@ export function makeSimulatedCase(
 }
 
 export interface DemoOptions {
-  /** Random seed. Default: the prototype's seed for this court. */
+  /** Random seed. Default: DEMO_SEEDS for this court (BBSR 2026, CTC 2027). */
   seed?: number;
   /** How many random cases in the morning list (before the featured case). Default 18. */
   morningCases?: number;
@@ -107,7 +110,7 @@ export interface DemoOptions {
 
 /** The morning demo list: 18 random cases + the featured undertrial, Sushila Nayak. */
 export function createDemoDay(court: CourtId = "BBSR", opts: DemoOptions = {}): DayState {
-  const seed = opts.seed ?? PROTOTYPE_SEEDS[court];
+  const seed = opts.seed ?? DEMO_SEEDS[court];
   const rng = new Rng(seed);
   const extra = new Rng(seed + 7919);
   const firstTimeRate = opts.firstTimeRate ?? 0.35;
