@@ -541,4 +541,74 @@ CSV, aid tracking, and that the slide numbers never change silently).
 
 ---
 
-✅ **Next part:** Supabase (optional) or polish + the unbreakable demo.
+---
+
+# 🗄️ PART 11: SUPABASE — the shared filing cabinet (Phase 4)
+
+## 11.1 What is a database?
+A **database** is a set of very organised tables (like Excel sheets) kept on a computer that is
+always on. **Supabase** gives us one (it's called PostgreSQL) plus login and live updates.
+
+**Demo mode vs Live mode** (switch at the top right):
+| | Demo mode | Live mode |
+|---|---|---|
+| Where cases are saved | In this browser only | In the Supabase database |
+| Other laptops see changes? | No | **Yes, within a second** |
+| Works with no internet? | **Yes** | Falls back to Demo mode automatically |
+| Who can change things? | Anyone | Depends on your role |
+
+## 11.2 Our tables (folder `supabase/migrations/`)
+- `courts`, `rooms`, `advocates`: fixed facts.
+- `day_states`: **one row per court** holding today's whole plan + a **version number**.
+- `cases`, `hearings`, `outcomes`, `duration_records`, `change_log`: the same plan as normal
+  tables, for reports and audits. `overrides` is a view of the change log.
+- `profiles`, `role_invites`: who is desk, registrar or viewer.
+
+## 11.3 RLS: security inside the database
+**RLS = Row Level Security.** The rules live *inside the database*, so even someone who skips our
+website and talks to the database directly can't break them.
+- **Viewer** (judges, visitors, the one-click "Judge login"): can only **read**.
+- **Desk**: can **register** cases.
+- **Registrar**: can register, re-plan, record outcomes, override and reset.
+- Nobody can write to the tables directly. Every change goes through one function,
+  **`sync_day()`**, which checks your role first.
+- Roles can't be changed from the website. They're set in the database by the administrator.
+- Litigants don't log in. They use **`litigant_lookup()`**, which returns *one* case only if the
+  last 4 phone digits match. (OTP by SMS is planned.)
+
+We tested this from outside: a viewer trying to change the list gets *"forbidden: viewers cannot
+change the list"*, and the list of role emails can't be read at all.
+
+## 11.4 The version number (two people saving at once)
+Each save says "I'm changing version 7". If someone else already made it version 8, the database
+says **conflict**. The website then loads the newer list and tells you, so **nobody's change is
+silently overwritten**.
+
+## 11.5 Realtime: every board updates live
+Every open board **listens** to the `day_states` table. When anyone saves, Supabase pushes the new
+plan to every listener, and their board animates to the new slots, with moved hearings flashing
+gold. The green **Live** dot means you're connected.
+
+## 11.6 Login
+- **Desk / registrar:** type your email, get a **magic link** (no password), click it.
+- **Judge login:** one click, read-only (an "anonymous" sign-in).
+- ⚠️ Supabase's free email sender allows only **a few emails per hour**. Sign in on each laptop
+  **before** the event; you stay signed in.
+
+## 11.7 Keys (and what must stay secret)
+- `NEXT_PUBLIC_SUPABASE_URL` and the **publishable/anon key** are meant to be public. They're in
+  `web/.env.local` (never uploaded to GitHub) and in Vercel's settings.
+- The **service_role / secret key** bypasses all security. It is **not** in our code and must never
+  be shared.
+
+> 🎤 **Say to a judge:** "Live mode runs on Supabase (PostgreSQL). Permissions are enforced in the
+> database with Row Level Security, so viewers are read-only and only the registrar can re-plan or
+> override. Every board updates in real time. If the network fails, the app falls back to an
+> offline demo mode, so the courtroom never waits on Wi-Fi."
+>
+> 🎤 **Privacy (DPDP Act 2023):** "Litigants see only their own case after matching their phone
+> digits; only the last 4 digits are stored in the report tables; all demo data is simulated."
+
+---
+
+✅ **Next part:** polish and the unbreakable demo (Phase 5).
