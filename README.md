@@ -110,8 +110,9 @@ by 40 minutes **and** an advocate was marked absent.
 | 👥 Advocate double-bookings | 9 | **0** |
 | 🎯 Hearings with a skill-matched advocate | 63% | **100%** |
 
-> Measured with the prototype's engine ([`index.html`](index.html)); the new TypeScript engine is
-> being verified against the same seeded day.
+> Exact values: 3.08 h → 0.74 h, 9 → 0, 62.5% → 100%. The TypeScript engine reproduces the
+> prototype ([`index.html`](index.html)) exactly, and an automated test fails if these numbers
+> ever change.
 >
 > The manual baseline mirrors today's practice: filing order, fixed 20-minute slots, advocates in
 > rotation, no clash check. DocketIQ rolls **more** routine cases to later dates than the manual list,
@@ -137,7 +138,7 @@ by 40 minutes **and** an advocate was marked absent.
 |---|:---:|
 | Working prototype (single-file HTML), [live on GitHub Pages](https://anurag00800.github.io/docketiq-prototype/) | ✅ Built |
 | Next.js + TypeScript project, automated tests, CI | ✅ Built |
-| Scheduling engine in TypeScript with full test suite | 🚧 In progress |
+| Scheduling engine in TypeScript (triage, BNSS 479 incl. first-time-offender rule, scheduler, re-plan, metrics) with 50 automated tests | ✅ Built |
 | New screens: landing, register, cause-list board, insights, litigant view | ⏳ Next |
 | Hearing-duration prediction (P50 / P90 learned from recorded hearings) | ⏳ Planned |
 | Judge / registrar overrides with a full audit log | ⏳ Planned |

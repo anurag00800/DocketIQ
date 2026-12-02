@@ -148,6 +148,200 @@ You must be inside the `web` folder.
 
 ---
 
-✅ **That's all for now.** You don't need to remember everything. When we build the brain
-(Phase 1), I'll add a part that explains it the same simple way, with real examples from our
-cases.
+---
+
+# 🧠 PART 8: THE ENGINE (the brain) — built in Phase 1
+
+The engine lives in `web/src/lib/engine/`. It has **no buttons and no screens**. It only takes
+cases in and gives decisions out. Think of it as the **clerk who thinks**.
+
+Each file is one job:
+
+| File | Its one job | Like a… |
+|------|-------------|---------|
+| `types.ts` | Describes what a "case", a "hearing" and a "day" look like | Blank forms with fixed boxes |
+| `reference.ts` | Fixed facts: 9 case types, 2 courts, 3 rooms each, 5 advocates each, court hours | The notice board on the wall |
+| `detect.ts` | Reads plain words and guesses the case type | A receptionist who listens |
+| `triage.ts` | Gives the urgency score 0–100 with reasons | A doctor in an emergency room |
+| `scheduler.ts` | Makes today's cause list | A timetable maker |
+| `replan.ts` | Fixes the timetable when something goes wrong | A station master when a train is late |
+| `manual.ts` | Copies how lists are made by hand today | The "before" photo |
+| `metrics.ts` | Measures both lists with the same ruler | A scorekeeper |
+| `simulate.ts` | Makes 45 realistic pretend cases, the same every time | A practice exam |
+| `*.test.ts` | 50 automatic checks | The safety inspector |
+
+---
+
+## 8.1 detect: "what kind of case is this?"
+
+The litigant says: *"My brother has been in jail for 14 months in a theft case. Maximum
+punishment is 3 years."*
+
+1. Each case type has a list of **clue words**. Bail: `bail, jail, custody, arrest, jamin, remand, police`.
+2. The engine counts the clue words for each type. "jail" appears, so **bail** gets 1 point.
+3. The type with the most clue words wins. More clue words mean more **confidence**.
+4. It also finds **numbers with units**: "14 months" sits next to "jail", so it means
+   **custody = 14 × 30 = 420 days**. "3 years" sits next to "maximum punishment", so it means
+   **max sentence = 3 years**.
+
+> 🎤 **Say to a judge:** "Intake is keyword-based and fully transparent: we show which words
+> matched. The desk officer can always change the type by hand."
+
+---
+
+## 8.2 triage: the urgency score
+
+Like a hospital emergency room: **the most urgent patient is seen first.** Every rule adds
+points, and every point is shown on screen as a reason.
+
+| Rule | Points |
+|------|--------|
+| Days in custody ÷ 12 | up to 25 |
+| **BNSS 479**: half the max sentence already served → can be released on bond now | +25 |
+| ...will be eligible within 60 days / within 180 days | +18 / +8 |
+| Criminal case and the person is locked up | +8 |
+| Child (juvenile) case | +10 |
+| Domestic violence (someone needs protection) | +8 |
+| SC/ST · BPL | +6 each |
+| Woman / child / senior / disability | +5 |
+| Case pending 12+ months: months ÷ 6 | up to 12 |
+| Every legal-aid case | +6 |
+
+**45 or more = HIGH (red)**, 25 or more = MEDIUM (amber), below 25 = LOW (blue).
+
+### Two NEW law rules we added (BNSS Section 479)
+- **First-time offender:** they can be released after **one-third** of the max sentence, not half.
+  Example: max 3 years = 1,095 days. Half = 547 days. One-third = **365 days**. So a first-timer
+  who has spent 400 days inside is **already eligible**.
+- **Death or life imprisonment offences:** Section 479 **does not apply**. The engine gives 0
+  points and writes the reason "BNSS 479 does not apply" so nobody is confused.
+
+### Worked example: Sushila Nayak (our demo case)
+640 days in custody, max sentence 3 years, SC/ST, BPL, pending 21 months:
+- custody 640 ÷ 12 = 53 → capped at **25**
+- BNSS 479: half of 3 years = 547 days; 640 > 547 → eligible now **+25**
+- criminal + in custody **+8**
+- SC/ST **+6**, BPL **+6**
+- pending 21 months: 21 ÷ 6 = 3.5 → **+4**
+- base **+6**
+- **Total = 80 → HIGH**
+
+> 🎤 **Say to a judge:** "The score is a transparent checklist, not a black box. Every point
+> has a written reason, and the reasons always add up to the score."
+
+---
+
+## 8.3 scheduler: making the timetable (the most important part)
+
+Imagine **3 courtrooms** and **5 lawyers**, open 10:30 AM to 4:30 PM, lunch 1:30–2:00.
+
+The scheduler is **greedy**. Greedy means: *take the most important case and give it the best
+free slot right now. Then the next case. Never go back.* It's like letting the most urgent
+patients pick their appointment first.
+
+**Step by step:**
+1. **Line up the cases**: cases pinned by the judge first, then highest score, then the oldest
+   filing.
+2. For the first case in line, **try every courtroom with every lawyer** (3 × 5 = 15 pairs).
+3. For each pair, find the **earliest time both are free**, with these rules:
+   - add **5 minutes of buffer** after each hearing (people leaving, the next case called)
+   - **never** cross lunch
+   - finish by 4:30 PM
+   - no lawyer works more than **330 minutes** in a day
+4. Choose the best pair:
+   - a lawyer with the **right skill** (criminal / family / civil / labour) always wins
+   - among those, pick the **earliest time**, with a tiny nudge towards the less busy lawyer
+5. **Book it.** That room and that lawyer are now busy at that time.
+6. Repeat for the next case.
+7. Cases that don't fit **roll over** to the next working days: 8 per day, Sundays skipped,
+   most urgent first.
+
+**Why can't a lawyer be in two rooms at once?** In step 3 the engine checks the lawyer's own
+diary as well as the room's diary. A slot is used only if **both** diaries are empty. Our tests
+check this on 48 different pretend days.
+
+> 🎤 **Say to a judge:** "We use a greedy priority scheduler: urgent cases choose first, and
+> each gets the earliest slot where a free courtroom and a skill-matched advocate meet. It runs
+> in milliseconds and every decision is explainable in one sentence. An optimal solver could
+> squeeze a little more, but it would be slower and much harder to explain to a registrar."
+
+---
+
+## 8.4 replan: when things go wrong
+
+Real courts are messy. Two buttons handle it:
+
+**"Hearing overran +40 min"**
+- That hearing keeps its start time and becomes 40 minutes longer.
+- Hearings that **already started stay where they are**. You can't change the past.
+- Everything after "now" is planned again by the same scheduler.
+
+**"Advocate absent"**
+- That lawyer is removed from today.
+- Their hearings get **another skill-matched lawyer** or a new time.
+- Hearings already finished never move.
+
+**Every change is written in the change log**: which case, **from** (old room, time, lawyer)
+**→ to** (new ones), and **why**.
+
+> 🎤 **Say to a judge:** "Re-planning only touches the future. Finished and running hearings
+> are frozen, and every moved hearing is logged with its old slot, new slot and the reason."
+
+---
+
+## 8.5 manual vs DocketIQ: a fair comparison
+
+To prove DocketIQ helps, we compare it with how lists are made **by hand today**, on the
+**same 45 cases**. The manual list:
+- takes cases in **filing order** (it ignores urgency)
+- gives every case a **fixed 20-minute slot**
+- fills courtrooms in turn: 1, 2, 3, 1, 2, 3…
+- gives lawyers in rotation, with **no clash check** and **no skill check**
+
+Then both lists are measured with the **same ruler** (`metrics.ts`):
+
+| What we measure | Simple meaning |
+|---|---|
+| Urgent-case wait | How long a HIGH-urgency case waits from 10:30 until its hearing |
+| Double-bookings | Times one lawyer is booked in two rooms at the same time |
+| Skill match | % of hearings where the lawyer has the right skill |
+| Idle morning minutes | Minutes a courtroom stands empty before 12:00 (lawyer stuck in another room) |
+| Overrun past 4:30 | Minutes hearings would run after closing time |
+| Rolled over | Cases moved to a later day |
+| Wait by group | Average wait for SC/ST, BPL, women, children, everyone else |
+
+---
+
+## 8.6 Our numbers (write these down for the pitch!)
+
+**Bhubaneswar (Khurda) District Court, 45 simulated cases, seed 7**
+
+| | Manual | DocketIQ |
+|---|---|---|
+| Urgent-case wait (full day) | 3.08 h | **0.30 h** |
+| Urgent-case wait (after overrun + absent lawyer) | 3.08 h | **0.74 h** |
+| Double-bookings | 9 | **0** |
+| Skill-matched hearings | 62.5% | **100%** |
+| Idle courtroom minutes before noon | 15 | **0** |
+| Minutes running past 4:30 PM (after overrun + absent) | 165 | **0** |
+| Cases rolled to another day | 5 | 11 |
+| Urgent cases rolled to another day | 0 | **0** |
+
+On the slides we round them: **3.1 h → 0.7 h, 9 → 0, 63% → 100%.** These match the prototype
+exactly, and an automatic test fails if they ever change.
+
+**Why does DocketIQ roll MORE cases forward (11 vs 5)?** Because it **refuses to overbook**.
+The manual list "fits" more cases only by double-booking lawyers and running past closing
+time. In real life those cases get adjourned anyway, but nobody knows in advance.
+
+### What is a "seed"?
+The computer makes "random" pretend cases with a formula. The **seed** is the starting number.
+**Same seed = exactly the same 45 cases, every time, on every laptop.** That's why our numbers
+never change between runs. Seed 7 is the one the prototype used.
+
+> 🎤 **Say to a judge:** "All cases are simulated with a fixed seed, so anyone can re-run our
+> numbers and get exactly the same result. The test suite enforces it."
+
+---
+
+✅ **Next part (Phase 2):** the screens, i.e. what the user sees and clicks.
