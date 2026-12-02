@@ -36,10 +36,11 @@ type NumField = "custodyDays" | "maxSentenceYears" | "ageMonths";
 
 export function RegisterForm() {
   const router = useRouter();
-  const { day, clock, court, setCourt, register, setHighlight } = useDemo();
+  const { day, clock, court, setCourt, register, setHighlight, can } = useDemo();
 
   const [text, setText] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [chosenType, setChosenType] = useState<CaseTypeId | null>(null); // null = follow detection
   const [nums, setNums] = useState<Record<NumField, string>>({ custodyDays: "", maxSentenceYears: "", ageMonths: "" });
   const [firstTime, setFirstTime] = useState(false);
@@ -73,6 +74,7 @@ export function RegisterForm() {
     flags: { ...flags, child: flags.child || type === "juv" },
     filed: day.nextIndex,
     text: text.trim(),
+    phone: phone.replace(/D/g, "").slice(-10) || undefined,
   };
 
   // Run the real engine on a copy of today to preview the result (takes about a millisecond).
@@ -176,6 +178,9 @@ export function RegisterForm() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Field label="Litigant's name">
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ramesh Majhi" className="h-10" />
+            </Field>
+            <Field label="Mobile number (optional: SMS and litigant lookup)">
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="10-digit mobile" className="h-10" />
             </Field>
             <Field label="Court">
               <select
@@ -322,9 +327,10 @@ export function RegisterForm() {
           </dd>
         </dl>
 
-        <Button onClick={submit} className="diq-shine mt-6 h-12 w-full rounded-xl bg-navy text-base font-bold" size="lg">
+        <Button onClick={submit} disabled={!can("register")} className="diq-shine mt-6 h-12 w-full rounded-xl bg-navy text-base font-bold" size="lg">
           <ClipboardPen aria-hidden /> Register and re-plan the day
         </Button>
+        {!can("register") && <p className="mt-2 text-center text-xs font-semibold text-hi">Read-only in Live mode: sign in as desk or registrar to register.</p>}
         <p className="mt-2 text-center text-xs text-muted-foreground">Case number {id} · decision support only</p>
       </aside>
 

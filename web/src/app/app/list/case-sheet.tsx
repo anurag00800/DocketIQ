@@ -26,7 +26,7 @@ const toMinutes = (v: string) => {
 const toHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose: () => void }) {
-  const { day, outcome, pin, move } = useDemo();
+  const { day, outcome, pin, move, can } = useDemo();
   const c = caseId ? day.cases.find((x) => x.id === caseId) : undefined;
   const [lang, setLang] = useState<Lang>("od");
   const [mode, setMode] = useState<null | "held" | "adjourn" | "pin" | "move">(null);
@@ -124,6 +124,12 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
                     </dd>
                   </>
                 )}
+                {c.phone && (
+                  <>
+                    <dt className="text-muted-foreground">Litigant lookup</dt>
+                    <dd className="font-semibold">last 4 digits <span className="tabular rounded bg-white px-1.5 py-0.5 ring-1 ring-border">{c.phone.slice(-4)}</span> <span className="font-normal text-muted-foreground">(phone ••••••{c.phone.slice(-4)})</span></dd>
+                  </>
+                )}
                 <dt className="text-muted-foreground">Status</dt>
                 <dd className="font-semibold capitalize">{c.status === "listed" ? "Listed" : c.status}{c.outcomeReason ? ` · ${c.outcomeReason}` : ""}</dd>
               </dl>
@@ -141,7 +147,7 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
               </section>
 
               {/* Outcome */}
-              {h && (
+              {h && can("outcome") && (
                 <section>
                   <h3 className="mb-2 text-sm font-bold">Record outcome</h3>
                   {c.status !== "listed" ? (
@@ -178,7 +184,7 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
               )}
 
               {/* Judge / registrar override */}
-              {c.status === "listed" && (
+              {c.status === "listed" && can("override") && (
                 <section className="rounded-2xl border border-border p-4">
                   <h3 className="flex items-center gap-1.5 text-sm font-bold"><Gavel className="size-4" aria-hidden /> Judge / registrar override</h3>
                   <p className="mt-0.5 text-xs text-muted-foreground">The bench always decides. Every override needs a reason and is logged with who and when.</p>

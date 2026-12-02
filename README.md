@@ -148,8 +148,8 @@ by 40 minutes **and** an advocate was marked absent.
 | Hearing-duration prediction: P50 / P90 per case type, blended with the planning table (weight n ÷ (n+10)), learns from every held hearing | ✅ Built |
 | Judge / registrar overrides (Pin to top, Move) with required reason and audit log · aid-delivery tracking · 30-min travel gap between buildings · planned vs actual | ✅ Built |
 | CSV export of the cause list; CSV import with sample file, column guide and row-by-row errors | ✅ Built |
-| Supabase: login roles, live multi-device updates | ⏳ Optional |
-| Real SMS (needs DLT registration in India), OTP login | 🔜 Future |
+| Supabase Live mode: magic-link login, desk / registrar / viewer roles enforced by Row Level Security, one-click judge login, realtime updates on every board, automatic offline fallback, litigant lookup by case ID + last 4 phone digits | ✅ Built |
+| Real SMS (needs DLT registration in India), OTP for litigant lookup | 🔜 Future |
 
 ## 🚀 Run it locally
 

@@ -10,7 +10,7 @@ import type { CourtId, DayState } from "@/lib/engine";
 
 /** Everything the demo needs to remember. */
 export interface DemoSnapshot {
-  version: 2;
+  version: 3;
   /** The court currently shown. */
   court: CourtId;
   /** One day per court, so switching courts keeps each court's state. */
@@ -30,15 +30,15 @@ export interface DataStore {
 /** The exact seeded starting state: morning list for both courts, clock at 10:30. */
 export function initialSnapshot(court: CourtId = "BBSR"): DemoSnapshot {
   return {
-    version: 2,
+    version: 3,
     court,
     days: { BBSR: createDemoDay("BBSR"), CTC: createDemoDay("CTC") },
     clock: { BBSR: DAY_START, CTC: DAY_START },
   };
 }
 
-// v2 (Phase 3): days now carry hearing-time history and settings; older saves are ignored.
-const KEY = "docketiq:demo:v2";
+// v3 (Phase 4): cases carry phone numbers; v2 (Phase 3): hearing-time history. Older saves are ignored.
+const KEY = "docketiq:demo:v3";
 
 /** Saves the demo in this browser's localStorage. */
 export const localStore: DataStore = {
@@ -49,7 +49,7 @@ export const localStore: DataStore = {
       if (!raw) return null;
       const s = JSON.parse(raw) as DemoSnapshot;
       // Ignore saved data from an older, incompatible version.
-      if (s?.version !== 2 || !s.days?.BBSR?.history || !s.days?.CTC?.history) return null;
+      if (s?.version !== 3 || !s.days?.BBSR?.history || !s.days?.CTC?.history) return null;
       return s;
     } catch {
       return null; // private mode, blocked storage or broken JSON: start fresh
