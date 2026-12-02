@@ -77,7 +77,7 @@ create policy "read log" on public.change_log for select to authenticated using 
 -- Internal helper used by sync_day() and by the seed. Not callable from the website.
 create or replace function public._refresh_tables(p_court text, p_state jsonb, p_reset_log boolean)
 returns void
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 declare
   v_max_seq int;
 begin
@@ -109,7 +109,7 @@ begin
     from jsonb_array_elements(p_state->'log') e
     where (e->>'seq')::int > v_max_seq;
 
-end $;
+end $$;
 
 revoke all on function public._refresh_tables(text, jsonb, boolean) from public, anon, authenticated;
 
