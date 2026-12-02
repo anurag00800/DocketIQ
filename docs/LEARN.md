@@ -314,30 +314,42 @@ Then both lists are measured with the **same ruler** (`metrics.ts`):
 
 ## 8.6 Our numbers (write these down for the pitch!)
 
-**Bhubaneswar (Khurda) District Court, 45 simulated cases, seed 7**
+**Bhubaneswar (Khurda) District Court, 45 simulated cases, seed 2026.**
+The pitch story: a full day, then a hearing overruns by 40 minutes, then the busiest lawyer is
+absent.
 
 | | Manual | DocketIQ |
 |---|---|---|
-| Urgent-case wait (full day) | 3.08 h | **0.30 h** |
-| Urgent-case wait (after overrun + absent lawyer) | 3.08 h | **0.74 h** |
-| Double-bookings | 9 | **0** |
-| Skill-matched hearings | 62.5% | **100%** |
-| Idle courtroom minutes before noon | 15 | **0** |
-| Minutes running past 4:30 PM (after overrun + absent) | 165 | **0** |
+| ⭐ Urgent-case wait (after overrun + absent lawyer) | **3.94 h** | **0.50 h** |
+| ⭐ Lawyer double-bookings | **16** | **0** |
+| ⭐ Skill-matched hearings | **50%** | **100%** |
+| Idle courtroom minutes before noon | 25 | **0** |
+| Minutes running past 4:30 PM | 130 (6 hearings) | **0** |
 | Cases rolled to another day | 5 | 11 |
 | Urgent cases rolled to another day | 0 | **0** |
+| *(Full day, before any disruption)* urgent wait · double-bookings · skill | *3.57 h · 10 · 48.8%* | *0.17 h · 0 · 100%* |
 
-On the slides we round them: **3.1 h → 0.7 h, 9 → 0, 63% → 100%.** These match the prototype
-exactly, and an automatic test fails if they ever change.
+**On the slides (rounded): urgent wait 3.9 h → 0.5 h · double-bookings 16 → 0 · skill match
+50% → 100%.** An automatic test fails if these numbers ever change.
 
 **Why does DocketIQ roll MORE cases forward (11 vs 5)?** Because it **refuses to overbook**.
 The manual list "fits" more cases only by double-booking lawyers and running past closing
 time. In real life those cases get adjourned anyway, but nobody knows in advance.
 
+**Wait by group (minutes from 10:30 to the hearing, manual → DocketIQ):**
+SC/ST 162 → 132 · BPL 196 → 143 · Women 133 → 115 · Children 265 → 62 · Everyone else 156 → 185.
+The vulnerable groups wait less. "Everyone else" waits a bit longer, because urgent and
+vulnerable cases now go first. That is the point of triage, and it's fair to say so if a judge
+asks.
+
 ### What is a "seed"?
 The computer makes "random" pretend cases with a formula. The **seed** is the starting number.
 **Same seed = exactly the same 45 cases, every time, on every laptop.** That's why our numbers
-never change between runs. Seed 7 is the one the prototype used.
+never change between runs. We use **seed 2026** (Bhubaneswar) and **2027** (Cuttack).
+
+The old prototype used seed 7. The new engine gives *exactly* the prototype's numbers on seed 7
+(3.08 h → 0.74 h, 9 → 0, 62.5% → 100%), and a test checks this. That proves the new engine is a
+faithful copy of the prototype's logic.
 
 > 🎤 **Say to a judge:** "All cases are simulated with a fixed seed, so anyone can re-run our
 > numbers and get exactly the same result. The test suite enforces it."

@@ -36,7 +36,7 @@ courtrooms sit idle in the morning and are overloaded in the afternoon.
   <tr>
     <td align="center" width="33%"><h2>72.6%</h2>of India's prisoners are undertrials<br><sub>NCRB, Prison Statistics India</sub></td>
     <td align="center" width="33%"><h2>11,448</h2>undertrials in custody for 5+ years (end-2022)<br><sub>India Justice Report 2025</sub></td>
-    <td align="center" width="33%"><h2>3.1 h → 0.7 h</h2>average wait for urgent cases on our simulated day<br><sub>DocketIQ vs manual list</sub></td>
+    <td align="center" width="33%"><h2>3.9 h → 0.5 h</h2>average wait for urgent cases on our simulated day<br><sub>DocketIQ vs manual list</sub></td>
   </tr>
 </table>
 
@@ -106,13 +106,15 @@ by 40 minutes **and** an advocate was marked absent.
 
 | | Manual cause list | **DocketIQ** |
 |---|:---:|:---:|
-| ⏱️ Average wait for high-urgency cases | 3.1 h | **0.7 h** |
-| 👥 Advocate double-bookings | 9 | **0** |
-| 🎯 Hearings with a skill-matched advocate | 63% | **100%** |
+| ⏱️ Average wait for high-urgency cases | 3.9 h | **0.5 h** |
+| 👥 Advocate double-bookings | 16 | **0** |
+| 🎯 Hearings with a skill-matched advocate | 50% | **100%** |
+| 🏛️ Idle courtroom minutes before noon | 25 | **0** |
+| 🌇 Minutes running past 4:30 PM | 130 | **0** |
 
-> Exact values: 3.08 h → 0.74 h, 9 → 0, 62.5% → 100%. The TypeScript engine reproduces the
-> prototype ([`index.html`](index.html)) exactly, and an automated test fails if these numbers
-> ever change.
+> Seed 2026. Exact values: 3.94 h → 0.50 h, 16 → 0, 50% → 100%. An automated test fails if
+> these numbers ever change. The TypeScript engine also reproduces the original prototype
+> ([`index.html`](index.html)) exactly on the prototype's own seed.
 >
 > The manual baseline mirrors today's practice: filing order, fixed 20-minute slots, advocates in
 > rotation, no clash check. DocketIQ rolls **more** routine cases to later dates than the manual list,
