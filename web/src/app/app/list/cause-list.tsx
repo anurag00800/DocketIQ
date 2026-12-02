@@ -1,18 +1,33 @@
 "use client";
-// cause-list.tsx — the cause-list screen: toolbar, summary, board, overflow, change log.
+// cause-list.tsx — the cause-list screen: toolbar, summary, animated board, tables, change log.
 import { useMemo, useState } from "react";
-import { CalendarPlus, History, RotateCcw, ShieldCheck, ShieldAlert, Timer, UserX } from "lucide-react";
+import { motion } from "motion/react";
+import { Brain, CalendarPlus, Download, History, RotateCcw, ShieldAlert, ShieldCheck, Timer, Upload, UserX } from "lucide-react";
 import { toast } from "sonner";
+import { CountUp } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { UrgencyChip } from "@/components/urgency";
-import { ADVOCATES, BUFFER, COURTS, busiestAdvocate, countDoubleBookings, formatTime, summarise } from "@/lib/engine";
+import {
+  ADVOCATES,
+  BUFFER,
+  COURTS,
+  busiestAdvocate,
+  causeListCsv,
+  countDoubleBookings,
+  countTravelConflicts,
+  formatTime,
+  minutesFor,
+  summarise,
+} from "@/lib/engine";
 import type { DayState, Hearing, Slot } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
 import { fmtDate, hearingDate, roomShort, shortTypeName, today } from "@/lib/present";
+import { cn } from "@/lib/utils";
 import { Board } from "./board";
 import { CaseSheet } from "./case-sheet";
+import { CsvImportDialog } from "./csv-dialog";
 
 /** Pairs of hearings in the same room that overlap (including the buffer). Should be 0. */
 function roomClashes(list: Hearing[]): number {
@@ -25,17 +40,31 @@ function roomClashes(list: Hearing[]): number {
   return n;
 }
 
+function downloadCsv(day: DayState) {
+  const date = today();
+  const label = date.toISOString().slice(0, 10);
+  const blob = new Blob([causeListCsv(day, label)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `cause-list-${day.court}-${label}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function CauseList() {
   const demo = useDemo();
   const { day, clock, court, flash, highlight, setHighlight } = demo;
   const [open, setOpen] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<null | "overrun" | "absent">(null);
+  const [dialog, setDialog] = useState<null | "overrun" | "absent" | "import">(null);
   const [logOpen, setLogOpen] = useState(false);
+  const [showActual, setShowActual] = useState(true);
 
   const byId = useMemo(() => new Map(day.cases.map((c) => [c.id, c])), [day]);
-  const clashes = countDoubleBookings(day.scheduled) + roomClashes(day.scheduled);
+  const clashes = countDoubleBookings(day.scheduled) + roomClashes(day.scheduled) + countTravelConflicts(day.scheduled, day.court);
   const high = day.scheduled.filter((h) => byId.get(h.caseId)?.triage.level === "high").length;
   const skill = day.scheduled.length ? Math.round((day.scheduled.filter((h) => h.skillMatch).length / day.scheduled.length) * 100) : 0;
+  const heldWithMinutes = day.cases.filter((c) => c.status === "held" && c.actualMinutes);
 
   function simulate() {
     const { added } = demo.simulate(45);
@@ -47,61 +76,100 @@ export function CauseList() {
     setOpen(null);
     toast("Demo reset to the seeded morning list.");
   }
+  function setLearned(on: boolean) {
+    const e = demo.setLearned(on);
+    if (e) toast.success(on ? "Planning with learned hearing times (P50 / P90)." : "Planning with the fixed planning table.");
+  }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Title + toolbar */}
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold tracking-tight">Today&apos;s cause list</h1>
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="min-w-0">
+          <h1 className="text-3xl font-extrabold tracking-tight">Today&apos;s cause list</h1>
           <p className="text-sm text-muted-foreground">
             {COURTS[court].name} · {fmtDate(today())} · 10:30 AM–4:30 PM, lunch 1:30–2:00
           </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Button onClick={simulate} className="h-9 bg-navy">
+        </motion.div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Button onClick={simulate} className="diq-shine h-10 rounded-xl bg-navy px-4">
             <CalendarPlus aria-hidden /> Simulate full day (45 cases)
           </Button>
-          <Button variant="outline" className="h-9" onClick={() => setDialog("overrun")} disabled={!day.scheduled.length}>
+          <Button variant="outline" className="h-10 rounded-xl" onClick={() => setDialog("overrun")} disabled={!day.scheduled.length}>
             <Timer aria-hidden /> Hearing overran
           </Button>
-          <Button variant="outline" className="h-9" onClick={() => setDialog("absent")}>
+          <Button variant="outline" className="h-10 rounded-xl" onClick={() => setDialog("absent")}>
             <UserX aria-hidden /> Advocate absent
           </Button>
-          <Button variant="outline" className="h-9" onClick={() => setLogOpen(true)}>
-            <History aria-hidden /> Change log <span className="tabular rounded-full bg-secondary px-1.5 text-xs">{day.log.length}</span>
+          <Button variant="outline" className="h-10 rounded-xl" onClick={() => setLogOpen(true)}>
+            <History aria-hidden /> Log <span className="tabular rounded-full bg-gold-soft px-1.5 text-xs font-bold text-gold-ink">{day.log.length}</span>
           </Button>
-          <Button variant="ghost" className="h-9" onClick={reset}>
+          <Button variant="ghost" className="h-10 rounded-xl" onClick={reset}>
             <RotateCcw aria-hidden /> Reset demo
           </Button>
         </div>
       </div>
 
       {/* Summary strip: every claim here is computed from the plan */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Stat value={day.scheduled.length} label="hearings listed" />
         <Stat value={high} label="high urgency" tone="hi" />
         <Stat value={day.overflow.length} label="rolled to later dates" />
-        <Stat value={`${skill}%`} label="skill-matched" />
-        <div className={`flex items-center gap-2 rounded-xl border p-3 ${clashes === 0 ? "border-ok/30 bg-ok-soft text-ok" : "border-hi/30 bg-hi-soft text-hi"}`}>
-          {clashes === 0 ? <ShieldCheck className="size-5 shrink-0" aria-hidden /> : <ShieldAlert className="size-5 shrink-0" aria-hidden />}
+        <Stat value={skill} suffix="%" label="skill-matched" />
+        <motion.div layout className={cn("flex items-center gap-2.5 rounded-2xl p-3.5 ring-1", clashes === 0 ? "bg-ok-soft text-ok ring-ok/20" : "bg-hi-soft text-hi ring-hi/20")}>
+          {clashes === 0 ? <ShieldCheck className="size-6 shrink-0" aria-hidden /> : <ShieldAlert className="size-6 shrink-0" aria-hidden />}
           <div className="leading-tight">
             <div className="font-extrabold">{clashes === 0 ? "Clash-free" : `${clashes} clashes`}</div>
-            <div className="text-[11px] opacity-80">checked: rooms + advocates</div>
+            <div className="text-[11px] opacity-80">rooms · advocates · travel checked</div>
+          </div>
+        </motion.div>
+        <div className="rounded-2xl bg-white p-3.5 ring-1 ring-border">
+          <div className="tabular text-2xl leading-none font-extrabold text-navy">{formatTime(clock)}</div>
+          <div className="mt-1.5 truncate text-[11px] text-muted-foreground" title={day.absent.join(", ")}>
+            {day.absent.length ? `absent: ${day.absent.join(", ")}` : "demo clock · all present"}
           </div>
         </div>
-        <Stat value={formatTime(clock)} label={day.absent.length ? `absent: ${day.absent.join(", ")}` : "demo clock · all present"} />
       </div>
 
-      <Board day={day} clock={clock} flash={flash} highlight={highlight} onOpen={(id) => { setOpen(id); setHighlight(null); }} />
+      {/* Second toolbar: hearing times, planned vs actual, CSV */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2 rounded-2xl bg-white p-1 pl-3 ring-1 ring-border">
+          <Brain className="size-4 text-gold-ink" aria-hidden />
+          <span className="text-xs font-semibold text-muted-foreground">Hearing times</span>
+          <Segmented
+            value={day.useLearnedDurations ? "learned" : "table"}
+            options={[{ v: "table", label: "Planning table" }, { v: "learned", label: "Learned P50/P90" }]}
+            onChange={(v) => setLearned(v === "learned")}
+            id="dur"
+          />
+        </div>
+        {heldWithMinutes.length > 0 && (
+          <label className="flex cursor-pointer items-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-semibold ring-1 ring-border">
+            <input type="checkbox" checked={showActual} onChange={(e) => setShowActual(e.target.checked)} className="size-4 accent-navy" />
+            Show planned vs actual
+          </label>
+        )}
+        <div className="ml-auto flex gap-2">
+          <Button variant="outline" className="h-9 rounded-xl" onClick={() => { downloadCsv(day); toast.success("Cause list downloaded as CSV."); }}>
+            <Download aria-hidden /> Export CSV
+          </Button>
+          <Button variant="outline" className="h-9 rounded-xl" onClick={() => setDialog("import")}>
+            <Upload aria-hidden /> Import CSV
+          </Button>
+        </div>
+      </div>
+
+      <Board day={day} clock={clock} flash={flash} highlight={highlight} showActual={showActual} onOpen={(id) => { setOpen(id); setHighlight(null); }} />
 
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
         <span className="font-semibold">Key:</span>
         <UrgencyChip level="high" /> <UrgencyChip level="medium" /> <UrgencyChip level="low" />
         <span className="rounded-full bg-ok-soft px-2 py-0.5 font-bold text-ok">Held</span>
         <span className="diq-stripes rounded-full bg-muted px-2 py-0.5 font-bold">Adjourned</span>
-        <span>Hatched tail = 5-min buffer · Gold line = now · Click a hearing for details</span>
+        <span>Hatched tail = 5-min buffer · Gold line = now · 30 min kept for walking between buildings · Click a hearing</span>
       </div>
+
+      {heldWithMinutes.length > 0 && <PlannedVsActual day={day} />}
 
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <OverflowTable day={day} onOpen={setOpen} />
@@ -111,24 +179,71 @@ export function CauseList() {
       <CaseSheet caseId={open} onClose={() => setOpen(null)} />
       <OverrunDialog open={dialog === "overrun"} onClose={() => setDialog(null)} />
       <AbsentDialog open={dialog === "absent"} onClose={() => setDialog(null)} />
+      <CsvImportDialog open={dialog === "import"} onClose={() => setDialog(null)} />
       <ChangeLog open={logOpen} onClose={() => setLogOpen(false)} />
     </div>
   );
 }
 
-function Stat({ value, label, tone }: { value: React.ReactNode; label: string; tone?: "hi" }) {
+function Segmented({ value, options, onChange, id }: { value: string; options: { v: string; label: string }[]; onChange: (v: string) => void; id: string }) {
   return (
-    <div className="rounded-xl border border-border bg-white p-3">
-      <div className={`tabular text-2xl leading-none font-extrabold ${tone === "hi" ? "text-hi" : "text-navy"}`}>{value}</div>
-      <div className="mt-1 truncate text-[11px] text-muted-foreground" title={label}>{label}</div>
+    <div className="relative flex rounded-xl bg-secondary p-0.5" role="group">
+      {options.map((o) => (
+        <button key={o.v} type="button" onClick={() => onChange(o.v)} aria-pressed={value === o.v}
+          className={cn("relative z-10 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors", value === o.v ? "text-white" : "text-muted-foreground hover:text-navy")}>
+          {value === o.v && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 -z-10 rounded-lg bg-navy" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
+          {o.label}
+        </button>
+      ))}
     </div>
+  );
+}
+
+function Stat({ value, label, tone, suffix = "" }: { value: number; label: string; tone?: "hi"; suffix?: string }) {
+  return (
+    <div className="rounded-2xl bg-white p-3.5 ring-1 ring-border">
+      <div className={`text-2xl leading-none font-extrabold ${tone === "hi" ? "text-hi" : "text-navy"}`}>
+        <CountUp value={value} suffix={suffix} duration={0.7} />
+      </div>
+      <div className="mt-1.5 truncate text-[11px] text-muted-foreground" title={label}>{label}</div>
+    </div>
+  );
+}
+
+function PlannedVsActual({ day }: { day: DayState }) {
+  const rows = day.cases.filter((c) => c.status === "held" && c.actualMinutes);
+  return (
+    <section className="rounded-3xl bg-white p-5 ring-1 ring-border">
+      <h2 className="font-bold">Planned vs actual</h2>
+      <p className="mb-3 text-xs text-muted-foreground">Every held hearing teaches the hearing-time model. Red = took longer than planned.</p>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((c) => {
+          const planned = c.plannedAtOutcome ?? minutesFor(day, c);
+          const actual = c.actualMinutes!;
+          const max = Math.max(planned, actual);
+          return (
+            <div key={c.id} className="rounded-2xl bg-secondary/60 p-3 text-xs">
+              <div className="flex justify-between font-semibold"><span>{c.name}</span><span className={actual > planned ? "text-hi" : "text-ok"}>{actual - planned >= 0 ? "+" : ""}{actual - planned} min</span></div>
+              <div className="mt-2 grid grid-cols-[52px_1fr_44px] items-center gap-2">
+                <span className="text-muted-foreground">Planned</span>
+                <div className="h-1.5 rounded-full bg-white"><motion.div className="h-full rounded-full bg-navy/50" initial={{ width: 0 }} animate={{ width: `${(planned / max) * 100}%` }} /></div>
+                <span className="tabular text-right">{planned}m</span>
+                <span className="text-muted-foreground">Actual</span>
+                <div className="h-1.5 rounded-full bg-white"><motion.div className={cn("h-full rounded-full", actual > planned ? "bg-hi-edge" : "bg-ok")} initial={{ width: 0 }} animate={{ width: `${(actual / max) * 100}%` }} /></div>
+                <span className="tabular text-right font-bold">{actual}m</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
 function OverflowTable({ day, onOpen }: { day: DayState; onOpen: (id: string) => void }) {
   const byId = new Map(day.cases.map((c) => [c.id, c]));
   return (
-    <section className="rounded-2xl border border-border bg-white p-4">
+    <section className="rounded-3xl bg-white p-5 ring-1 ring-border">
       <h2 className="font-bold">Rolled to later dates</h2>
       <p className="mb-3 text-xs text-muted-foreground">Didn&apos;t fit today without overbooking. 8 per working day, most urgent first, Sundays skipped.</p>
       {day.overflow.length === 0 ? (
@@ -161,7 +276,7 @@ function OverflowTable({ day, onOpen }: { day: DayState; onOpen: (id: string) =>
 
 function AdvocateTable({ day }: { day: DayState }) {
   return (
-    <section className="rounded-2xl border border-border bg-white p-4">
+    <section className="rounded-3xl bg-white p-5 ring-1 ring-border">
       <h2 className="font-bold">Legal-aid advocates today</h2>
       <p className="mb-3 text-xs text-muted-foreground">Skill tags decide matching. Nobody is booked over 330 minutes.</p>
       <table className="w-full text-sm">

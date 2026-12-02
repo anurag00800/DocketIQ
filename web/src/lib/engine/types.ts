@@ -129,6 +129,8 @@ export interface CaseRecord extends CaseInput {
   triage: Triage;
   /** Real minutes the hearing took (recorded when marked "held"). */
   actualMinutes?: number;
+  /** Minutes that were planned when the outcome was recorded (for planned vs actual). */
+  plannedAtOutcome?: number;
   /** Reason given when adjourned. */
   outcomeReason?: string;
   /** A slot fixed by the judge/registrar ("Move"). Re-plans keep it unless its advocate is absent. */

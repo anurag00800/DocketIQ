@@ -1,0 +1,7 @@
+name,type,description,custody_days,max_sentence_years,pending_months,first_time,death_or_life,long_hearing,scst,bpl,woman,child,senior,disability
+Ramesh Majhi,bail,"In jail for 14 months in a theft case, cannot afford a lawyer",420,3,14,no,no,no,yes,yes,no,no,no,no
+Laxmi Sahoo,,"Husband stopped giving kharcha for me and two children",,,13,no,no,no,no,yes,yes,no,no,no
+Bikash Hembram,undertrial,"Undertrial for 2 years, first offence",730,5,24,yes,no,no,yes,yes,no,no,no,no
+Mamata Rout,dv,"Beaten by in-laws over dowry, needs protection",,,4,no,no,no,no,no,yes,no,no,no
+Gopal Biswal,mact,"Truck hit his bike, badly injured, needs compensation",,,8,no,no,yes,no,no,no,no,yes,no
+Sabita Barik,labour,"Factory employer has not paid wages for 5 months",,,6,no,no,no,yes,yes,yes,no,no,no

@@ -1,7 +1,7 @@
 // report.test.ts — prints the 45-case comparison for the pitch.
 // Run on its own with:  npx vitest run report --silent=false
 import { describe, expect, it } from "vitest";
-import { buildDurationModel, compare, fullDay, pitchScenario, seedHistory } from "./index";
+import { buildDurationModel, compare, pitchScenario, seedHistory } from "./index";
 import type { DemoOptions, ListMetrics } from "./index";
 
 function row(label: string, m: ListMetrics, d: ListMetrics) {

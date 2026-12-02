@@ -162,3 +162,23 @@
 /* Adjourned hearings get diagonal stripes. */
 .diq-stripes { background-image: repeating-linear-gradient(135deg, rgba(15,27,51,0.06) 0 6px, transparent 6px 12px); }
 @media (prefers-reduced-motion: reduce) { .diq-flash, .diq-pop { animation: none; } }
+
+/* ---------- Motion extras (landing) ---------- */
+@keyframes diq-float { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(2%, -3%, 0) scale(1.06); } }
+.diq-glow { animation: diq-float 14s ease-in-out infinite; will-change: transform; }
+.diq-glow-slow { animation: diq-float 20s ease-in-out infinite reverse; will-change: transform; }
+@keyframes diq-shine { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(220%) skewX(-20deg); } }
+.diq-shine { position: relative; overflow: hidden; isolation: isolate; }
+.diq-shine::after {
+  content: ""; position: absolute; inset: 0; width: 40%; z-index: -1;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+  animation: diq-shine 3.2s ease-in-out infinite;
+}
+@keyframes diq-caret { 50% { opacity: 0; } }
+.diq-caret { animation: diq-caret 1s step-end infinite; }
+.diq-lift { transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s; }
+.diq-lift:hover { transform: translateY(-3px); box-shadow: 0 12px 30px -12px rgba(15,27,51,.25); }
+@media (prefers-reduced-motion: reduce) {
+  .diq-glow, .diq-glow-slow, .diq-shine::after, .diq-caret { animation: none; }
+  .diq-lift:hover { transform: none; }
+}

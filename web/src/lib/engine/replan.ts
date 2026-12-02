@@ -254,6 +254,7 @@ export function recordOutcome(
   if (outcome === "held" && actualMinutes !== undefined && actualMinutes > 0) {
     const planned = minutesFor(day, c);
     c.actualMinutes = Math.round(actualMinutes);
+    c.plannedAtOutcome = planned;
     d.history.push({ type: c.type, long: c.longHearing, minutes: c.actualMinutes, source: "recorded" });
     extra = `: took ${c.actualMinutes} min (planned ${planned})`;
   }

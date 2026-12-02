@@ -1,131 +1,222 @@
 "use client";
-// case-sheet.tsx — the slide-over panel when you click a hearing.
+// case-sheet.tsx — the slide-over panel when you click a hearing:
+// details, reasons, SMS preview, outcome (with real minutes), and judge/registrar overrides.
 import { useState } from "react";
 import Link from "next/link";
-import { CircleCheck, ExternalLink, MessageSquareText, PauseCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowRightLeft, CircleCheck, ExternalLink, Gavel, MessageSquareText, PauseCircle, Pin } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ReasonList, ScoreRing, UrgencyChip } from "@/components/urgency";
-import { BUFFER, caseType, formatTime, plannedMinutes } from "@/lib/engine";
+import { BUFFER, COURTS, caseType, formatTime, minutesFor, summarise } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
 import { ADJOURN_REASONS, caseSlug, fmtDate, hearingDate, hearingOf, levelLabel, overflowOf, roomName, smsText } from "@/lib/present";
 import type { Lang } from "@/lib/present";
 import { cn } from "@/lib/utils";
 
+const ROLES = ["Presiding judge", "Registrar"] as const;
+
+/** "14:05" → 845 minutes. */
+const toMinutes = (v: string) => {
+  const [h, m] = v.split(":").map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : NaN;
+};
+const toHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
 export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose: () => void }) {
-  const { day, outcome } = useDemo();
+  const { day, outcome, pin, move } = useDemo();
   const c = caseId ? day.cases.find((x) => x.id === caseId) : undefined;
   const [lang, setLang] = useState<Lang>("od");
-  const [adjourning, setAdjourning] = useState(false);
+  const [mode, setMode] = useState<null | "held" | "adjourn" | "pin" | "move">(null);
   const [reason, setReason] = useState<string>(ADJOURN_REASONS[0]);
+  const [actual, setActual] = useState("");
+  const [why, setWhy] = useState("");
+  const [who, setWho] = useState<(typeof ROLES)[number]>("Presiding judge");
+  const [room, setRoom] = useState(0);
+  const [time, setTime] = useState("14:00");
 
   const h = c ? hearingOf(day, c.id) : undefined;
   const o = c ? overflowOf(day, c.id) : undefined;
+  const planned = c ? minutesFor(day, c) : 0;
+
+  function close() {
+    setMode(null);
+    setWhy("");
+    onClose();
+  }
+
+  function open(next: typeof mode) {
+    setMode(next);
+    setWhy("");
+    if (next === "held") setActual(String(planned));
+    if (next === "move" && h) { setRoom(h.room); setTime(toHHMM(h.start)); }
+  }
+
+  function doOverride(kind: "pin" | "move") {
+    if (!c) return;
+    if (!why.trim()) { toast.error("Add a reason: every override is logged."); return; }
+    try {
+      const entry = kind === "pin" ? pin(c.id, why, who) : move(c.id, room, toMinutes(time), why, who);
+      const s = entry ? summarise(entry.changes.filter((x) => x.caseId !== c.id)) : { retimed: 0 };
+      toast.success(`${kind === "pin" ? "Pinned to the top" : "Moved"} by ${who}. ${s.retimed} other hearings re-timed. Logged with your reason.`);
+      setMode(null);
+      setWhy("");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
 
   return (
-    <Sheet open={!!c} onOpenChange={(open) => { if (!open) { setAdjourning(false); onClose(); } }}>
+    <Sheet open={!!c} onOpenChange={(isOpen) => { if (!isOpen) close(); }}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-md">
         {c && (
           <>
-            <SheetHeader className="bg-navy p-5 text-white">
+            <SheetHeader className="relative overflow-hidden bg-navy p-5 text-white">
+              <div className="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-[radial-gradient(circle,rgba(224,165,38,0.3),transparent_65%)]" aria-hidden />
               <span className="text-xs text-white/60">{c.id}</span>
-              <SheetTitle className="text-xl font-bold text-white">{c.name}</SheetTitle>
+              <SheetTitle className="text-2xl font-extrabold text-white">{c.name}</SheetTitle>
               <SheetDescription className="text-white/80">
                 {caseType(c.type).name} · <span className="font-odia">{caseType(c.type).odia}</span>
               </SheetDescription>
             </SheetHeader>
 
-            <div className="space-y-5 p-5">
-              <div className="flex items-center gap-4">
+            <div className="space-y-6 p-5">
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4">
                 <ScoreRing score={c.triage.score} level={c.triage.level} />
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2 font-bold">
                     {levelLabel[c.triage.level]} <UrgencyChip level={c.triage.level} />
+                    {c.pinned && <span className="inline-flex items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-[10px] font-bold text-gold"><Pin className="size-3" aria-hidden /> pinned</span>}
                   </div>
                   <ReasonList reasons={c.triage.reasons} />
                 </div>
-              </div>
+              </motion.div>
 
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-xl border border-border p-4 text-sm">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl bg-secondary/60 p-4 text-sm">
                 <dt className="text-muted-foreground">Hearing</dt>
                 <dd className="font-semibold">
                   {h ? `${formatTime(h.start)} – ${formatTime(h.end)} today` : `Rolled to ${fmtDate(hearingDate(day, c.id))} (+${o?.workdaysAhead ?? 1} working day${(o?.workdaysAhead ?? 1) > 1 ? "s" : ""})`}
                 </dd>
                 <dt className="text-muted-foreground">Courtroom</dt>
-                <dd className="font-semibold">{h ? roomName(day.court, h.room) : "–"}</dd>
+                <dd className="font-semibold">{h ? <>{roomName(day.court, h.room)} <span className="font-normal text-muted-foreground">· {COURTS[day.court].rooms[h.room].building}</span></> : "–"}</dd>
                 <dt className="text-muted-foreground">Advocate</dt>
                 <dd className="flex flex-wrap items-center gap-1.5 font-semibold">
                   {h?.advocate ?? "Assigned on the hearing date"}
-                  {h && (h.skillMatch ? (
-                    <span className="rounded-full bg-ok-soft px-2 py-0.5 text-xs font-bold text-ok">skill match</span>
-                  ) : (
-                    <span className="rounded-full bg-md-soft px-2 py-0.5 text-xs font-bold text-md">nearest free</span>
-                  ))}
+                  {h && (h.skillMatch
+                    ? <span className="rounded-full bg-ok-soft px-2 py-0.5 text-xs font-bold text-ok">skill match</span>
+                    : <span className="rounded-full bg-md-soft px-2 py-0.5 text-xs font-bold text-md">nearest free</span>)}
                 </dd>
                 <dt className="text-muted-foreground">Planned time</dt>
                 <dd className="font-semibold">
-                  {plannedMinutes(c)} min + {BUFFER} min buffer
-                  {c.extraMinutes > 0 && <span className="text-muted-foreground"> (incl. +{c.extraMinutes} overrun)</span>}
+                  {planned} min + {BUFFER} min buffer
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {day.useLearnedDurations ? `learned ${c.longHearing ? "P90 (long)" : "P50 (typical)"}` : "planning table"}
+                    {c.extraMinutes > 0 && ` · incl. +${c.extraMinutes} overrun`}
+                  </span>
                 </dd>
+                {c.status === "held" && c.actualMinutes && (
+                  <>
+                    <dt className="text-muted-foreground">Actual time</dt>
+                    <dd className={cn("font-semibold", c.actualMinutes > (c.plannedAtOutcome ?? planned) ? "text-hi" : "text-ok")}>
+                      {c.actualMinutes} min (planned {c.plannedAtOutcome ?? planned})
+                    </dd>
+                  </>
+                )}
                 <dt className="text-muted-foreground">Status</dt>
-                <dd className="font-semibold capitalize">{c.status === "listed" ? "Listed" : c.status}</dd>
+                <dd className="font-semibold capitalize">{c.status === "listed" ? "Listed" : c.status}{c.outcomeReason ? ` · ${c.outcomeReason}` : ""}</dd>
               </dl>
 
               {/* SMS preview */}
-              <div>
+              <section>
                 <div className="mb-2 flex items-center justify-between">
-                  <h3 className="flex items-center gap-1.5 text-sm font-bold">
-                    <MessageSquareText className="size-4" aria-hidden /> SMS preview
-                  </h3>
-                  <div className="flex rounded-lg border border-border p-0.5 text-xs" role="group" aria-label="SMS language">
-                    {(["od", "en"] as Lang[]).map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => setLang(l)}
-                        aria-pressed={lang === l}
-                        className={cn("rounded-md px-2.5 py-1 font-semibold", lang === l ? "bg-navy text-white" : "text-muted-foreground")}
-                      >
-                        {l === "od" ? <span className="font-odia">ଓଡ଼ିଆ</span> : "EN"}
-                      </button>
-                    ))}
-                  </div>
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold"><MessageSquareText className="size-4" aria-hidden /> SMS preview</h3>
+                  <LangToggle lang={lang} setLang={setLang} />
                 </div>
-                <p className={cn("rounded-xl bg-secondary p-3 text-sm leading-relaxed", lang === "od" && "font-odia")}>{smsText(day, c, lang)}</p>
+                <motion.p key={lang} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={cn("rounded-2xl bg-secondary/60 p-3 text-sm leading-relaxed", lang === "od" && "font-odia")}>
+                  {smsText(day, c, lang)}
+                </motion.p>
                 <p className="mt-1 text-[11px] text-muted-foreground">Preview only. Real SMS in India needs DLT registration (planned).</p>
-              </div>
+              </section>
 
               {/* Outcome */}
               {h && (
-                <div>
+                <section>
                   <h3 className="mb-2 text-sm font-bold">Record outcome</h3>
                   {c.status !== "listed" ? (
                     <p className="text-sm text-muted-foreground">Outcome recorded: {c.status}. This hearing is now fixed.</p>
-                  ) : adjourning ? (
+                  ) : mode === "held" ? (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="grid gap-1 text-xs font-medium">
+                        How many minutes did it really take?
+                        <Input type="number" min={1} value={actual} onChange={(e) => setActual(e.target.value)} className="h-9 w-32" autoFocus />
+                      </label>
+                      <Button className="h-9 bg-ok hover:bg-ok/90" onClick={() => {
+                        const mins = Number(actual);
+                        outcome(c.id, "held", "", mins > 0 ? mins : undefined);
+                        setMode(null);
+                        toast.success(`${c.name}: held in ${mins} min (planned ${planned}). The hearing-time model learned from it.`);
+                      }}>Save</Button>
+                      <Button variant="ghost" className="h-9" onClick={() => setMode(null)}>Cancel</Button>
+                    </div>
+                  ) : mode === "adjourn" ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <select value={reason} onChange={(e) => setReason(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2 text-sm" aria-label="Reason for adjournment">
                         {ADJOURN_REASONS.map((r) => <option key={r}>{r}</option>)}
                       </select>
-                      <Button
-                        variant="outline"
-                        onClick={() => { outcome(c.id, "adjourned", reason); setAdjourning(false); toast(`${c.name}: adjourned (${reason}). Logged.`); }}
-                      >
-                        Confirm adjournment
-                      </Button>
-                      <Button variant="ghost" onClick={() => setAdjourning(false)}>Cancel</Button>
+                      <Button variant="outline" className="h-9" onClick={() => { outcome(c.id, "adjourned", reason); setMode(null); toast(`${c.name}: adjourned (${reason}). Logged.`); }}>Confirm</Button>
+                      <Button variant="ghost" className="h-9" onClick={() => setMode(null)}>Cancel</Button>
                     </div>
                   ) : (
                     <div className="flex flex-wrap gap-2">
-                      <Button className="bg-ok hover:bg-ok/90" onClick={() => { outcome(c.id, "held"); toast.success(`${c.name}: hearing held. Logged.`); }}>
-                        <CircleCheck aria-hidden /> Hearing held
-                      </Button>
-                      <Button variant="outline" onClick={() => setAdjourning(true)}>
-                        <PauseCircle aria-hidden /> Adjourned…
-                      </Button>
+                      <Button className="h-9 bg-ok hover:bg-ok/90" onClick={() => open("held")}><CircleCheck aria-hidden /> Hearing held</Button>
+                      <Button variant="outline" className="h-9" onClick={() => open("adjourn")}><PauseCircle aria-hidden /> Adjourned…</Button>
                     </div>
                   )}
-                </div>
+                </section>
+              )}
+
+              {/* Judge / registrar override */}
+              {c.status === "listed" && (
+                <section className="rounded-2xl border border-border p-4">
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold"><Gavel className="size-4" aria-hidden /> Judge / registrar override</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">The bench always decides. Every override needs a reason and is logged with who and when.</p>
+                  {mode !== "pin" && mode !== "move" ? (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button variant="outline" className="h-9" onClick={() => open("pin")}><Pin aria-hidden /> Pin to top</Button>
+                      {h && <Button variant="outline" className="h-9" onClick={() => open("move")}><ArrowRightLeft aria-hidden /> Move…</Button>}
+                    </div>
+                  ) : (
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-3 grid gap-2.5 overflow-hidden">
+                      {mode === "move" && (
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="grid gap-1 text-xs font-medium">
+                            Courtroom
+                            <select value={room} onChange={(e) => setRoom(Number(e.target.value))} className="h-9 rounded-lg border border-input bg-white px-2 text-sm">
+                              {COURTS[day.court].rooms.map((r, i) => <option key={r.name} value={i}>{r.name}</option>)}
+                            </select>
+                          </label>
+                          <label className="grid gap-1 text-xs font-medium">
+                            Start time
+                            <Input type="time" step={300} min="10:30" max="16:25" value={time} onChange={(e) => setTime(e.target.value)} className="h-9" />
+                          </label>
+                        </div>
+                      )}
+                      <label className="grid gap-1 text-xs font-medium">
+                        Reason (required)
+                        <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder={mode === "pin" ? "e.g. Accused produced from jail today" : "e.g. Witness available only after lunch"} className="h-9" autoFocus />
+                      </label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select value={who} onChange={(e) => setWho(e.target.value as (typeof ROLES)[number])} className="h-9 rounded-lg border border-input bg-white px-2 text-sm" aria-label="Who is making this change">
+                          {ROLES.map((r) => <option key={r}>{r}</option>)}
+                        </select>
+                        <Button className="h-9 bg-navy" onClick={() => doOverride(mode)}>{mode === "pin" ? "Pin and re-plan" : "Move and re-plan"}</Button>
+                        <Button variant="ghost" className="h-9" onClick={() => setMode(null)}>Cancel</Button>
+                      </div>
+                    </motion.div>
+                  )}
+                </section>
               )}
 
               <Link href={`/case/${caseSlug(c.id)}`} target="_blank" className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy underline-offset-4 hover:underline">
@@ -137,5 +228,19 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function LangToggle({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+  return (
+    <div className="relative flex rounded-full bg-secondary p-0.5 text-xs" role="group" aria-label="SMS language">
+      {(["od", "en"] as Lang[]).map((l) => (
+        <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
+          className={cn("relative z-10 rounded-full px-3 py-1 font-semibold transition-colors", lang === l ? "text-white" : "text-muted-foreground")}>
+          {lang === l && <motion.span layoutId="sms-lang" className="absolute inset-0 -z-10 rounded-full bg-navy" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
+          {l === "od" ? <span className="font-odia">ଓଡ଼ିଆ</span> : "EN"}
+        </button>
+      ))}
+    </div>
   );
 }

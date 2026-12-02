@@ -2,7 +2,8 @@
 // demo.tsx — connects the screens to the engine and the filing cabinet.
 //
 // It keeps the current day in memory, saves it after every change, and offers one
-// function per button (register, simulate, overrun, absent, outcome, reset, switch court).
+// function per button (register, simulate, overrun, absent, outcome, overrides, import,
+// hearing-time setting, reset, switch court).
 // Every function calls the ENGINE to do the real work; this file only stores the result.
 
 import { createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -11,9 +12,13 @@ import {
   DAY_START,
   advocateAbsent as engineAbsent,
   createDemoDay,
+  moveHearing as engineMove,
   overrun as engineOverrun,
+  pinCase as enginePin,
   recordOutcome as engineOutcome,
   registerCase as engineRegister,
+  registerMany as engineRegisterMany,
+  replanDay,
   simulateFullDay,
 } from "@/lib/engine";
 import type { CaseInput, ChangeLogEntry, CourtId, DayState } from "@/lib/engine";
@@ -36,7 +41,13 @@ interface DemoApi {
   simulate: (n?: number) => { added: number };
   overrun: (caseId: string, minutes?: number) => ChangeLogEntry | undefined;
   absent: (name: string) => ChangeLogEntry | undefined;
-  outcome: (caseId: string, outcome: "held" | "adjourned", reason?: string) => void;
+  outcome: (caseId: string, outcome: "held" | "adjourned", reason?: string, actualMinutes?: number) => void;
+  /** Judge/registrar overrides. They throw an Error with a plain-English message if refused. */
+  pin: (caseId: string, reason: string, who: string) => ChangeLogEntry | undefined;
+  move: (caseId: string, room: number, start: number, reason: string, who: string) => ChangeLogEntry | undefined;
+  importCases: (inputs: CaseInput[]) => ChangeLogEntry | undefined;
+  /** Switch between the planning table and learned (P50/P90) hearing times, and re-plan. */
+  setLearned: (on: boolean) => ChangeLogEntry | undefined;
   reset: () => void;
 }
 
@@ -156,9 +167,43 @@ export function DemoProvider({ children, store = localStore }: { children: React
         const s = snapRef.current;
         return commit(engineAbsent(s.days[s.court], name, s.clock[s.court]));
       },
-      outcome: (caseId, outcome, reason) => {
+      outcome: (caseId, outcome, reason, actualMinutes) => {
         const s = snapRef.current;
-        commit(engineOutcome(s.days[s.court], caseId, outcome, reason, s.clock[s.court]));
+        commit(engineOutcome(s.days[s.court], caseId, outcome, reason, s.clock[s.court], actualMinutes));
+      },
+      pin: (caseId, reason, who) => {
+        const s = snapRef.current;
+        return commit(enginePin(s.days[s.court], caseId, reason, who, s.clock[s.court]));
+      },
+      move: (caseId, room, start, reason, who) => {
+        const s = snapRef.current;
+        return commit(engineMove(s.days[s.court], caseId, room, start, reason, who, s.clock[s.court]));
+      },
+      importCases: (inputs) => {
+        const s = snapRef.current;
+        return commit(engineRegisterMany(s.days[s.court], inputs, s.clock[s.court]));
+      },
+      setLearned: (on) => {
+        const s = snapRef.current;
+        const d = s.days[s.court];
+        if (d.useLearnedDurations === on) return undefined;
+        const flipped = { ...d, useLearnedDurations: on };
+        const started = d.scheduled.filter((h) => h.start < s.clock[s.court]);
+        const next = replanDay(flipped, { from: s.clock[s.court], fixed: started });
+        next.log = [
+          {
+            seq: (d.log[0]?.seq ?? 0) + 1,
+            kind: "reset",
+            at: s.clock[s.court],
+            what: on
+              ? "Now planning with learned hearing times (P50 normal, P90 long)"
+              : "Now planning with the fixed planning table",
+            why: "Hearing-time setting",
+            changes: [],
+          },
+          ...d.log,
+        ];
+        return commit(next);
       },
       reset: () => {
         const s = snapRef.current;

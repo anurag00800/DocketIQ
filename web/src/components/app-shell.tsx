@@ -2,6 +2,7 @@
 // app-shell.tsx — the top bar of the app: brand, navigation, court switcher.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import { BarChart3, CalendarClock, ClipboardPen } from "lucide-react";
 import { Brand, SiteFooter } from "@/components/brand";
 import { COURTS } from "@/lib/engine";
@@ -20,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { court, setCourt } = useDemo();
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-30 bg-navy text-white shadow-sm">
+      <header className="sticky top-0 z-30 bg-navy/95 text-white shadow-lg shadow-navy/10 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
           <Brand dark />
           <nav className="ml-2 hidden items-center gap-1 md:flex" aria-label="Main">
@@ -73,12 +74,17 @@ function NavLink({ href, label, icon: Icon, active }: (typeof NAV)[number] & { a
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
-        active ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
+        "relative flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors",
+        active ? "text-white" : "text-white/65 hover:text-white",
       )}
     >
-      <Icon className={cn("size-4", active && "text-gold")} aria-hidden />
-      {label}
+      {active && (
+        <motion.span layoutId="nav-pill" className="absolute inset-0 -z-0 rounded-xl bg-white/12 ring-1 ring-white/15" transition={{ type: "spring", stiffness: 420, damping: 34 }}>
+          <span className="absolute inset-x-3 -bottom-[7px] h-0.5 rounded-full bg-gold" />
+        </motion.span>
+      )}
+      <Icon className={cn("relative size-4", active && "text-gold")} aria-hidden />
+      <span className="relative">{label}</span>
     </Link>
   );
 }
