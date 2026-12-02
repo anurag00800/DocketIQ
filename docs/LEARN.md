@@ -356,4 +356,83 @@ faithful copy of the prototype's logic.
 
 ---
 
-✅ **Next part (Phase 2):** the screens, i.e. what the user sees and clicks.
+---
+
+# 🖥️ PART 9: THE SCREENS — built in Phase 2
+
+Remember the three people in the office (Part 4)? The **screens are the front desk**. They show
+things and pass button clicks to the brain. **They never calculate a number themselves.**
+
+## 9.1 The five pages
+
+| Web address | Who it's for | What it shows |
+|---|---|---|
+| `/` | Judges, visitors | Landing page: the problem in 3 numbers, the 5 steps, our results, the team |
+| `/app/register` | Legal-aid desk | Type the case in plain words → live score, reasons and the **real** slot |
+| `/app/list` | Court registry | The cause-list board: rooms × time, with all the demo buttons |
+| `/app/insights` | Everyone | Manual list vs DocketIQ on the same cases, plus fairness |
+| `/case/DLSA-KHD-26-1418` | The litigant | One big card on the phone, in Odia (English toggle) |
+
+Each page is a folder in `web/src/app/`. For example, `web/src/app/app/list/page.tsx` **is** the
+page at `/app/list`. That's the Next.js "App Router" from Part 3.
+
+## 9.2 How a button click travels (example: "Advocate absent")
+
+```
+You click "Mark absent and re-plan"
+   │
+   ▼
+cause-list.tsx (the screen)  → calls absent("S. Das")
+   │
+   ▼
+lib/data/demo.tsx (the connector) → calls the ENGINE: advocateAbsent(day, "S. Das", clock)
+   │
+   ▼
+lib/engine/replan.ts (the brain) → re-plans, writes the change log, returns a NEW day
+   │
+   ▼
+demo.tsx saves the new day (localStorage) and tells the screens "the day changed"
+   │
+   ▼
+The board redraws; the moved hearings flash gold; a toast says what happened
+```
+
+## 9.3 The data layer (the filing cabinet) — `web/src/lib/data/`
+
+- `store.ts` defines a **DataStore**: a small "socket" with 3 holes: `load()`, `save()`, `clear()`.
+- Today the plug in that socket is **localStorage**: a small storage box inside each browser.
+  It works with **no internet**, so venue Wi-Fi can't break the demo.
+- In Phase 4 (optional), a **Supabase** plug can go in the same socket. The engine and the
+  screens don't change at all.
+- `demo.tsx` holds the current day in memory, saves it after every change, and offers one
+  function per button.
+
+**Why does each laptop have its own demo?** Because localStorage lives inside *that* browser.
+Reset demo puts back the exact seeded morning list (seed 2026), so every demo starts the same.
+
+## 9.4 Honesty built into the screens
+
+- "**Clash-free**" on the board is **calculated** every time. It checks all pairs of hearings
+  for the same room or the same advocate overlapping. If there were a clash, the badge would turn
+  red and show the count.
+- The landing page's numbers are **calculated by the engine** when the website is built, not
+  typed in.
+- The footer on every page says the cases are simulated and the SMS is only a preview.
+- The litigant view says "Simulated demo data · not a court record".
+
+## 9.5 Words you might hear
+
+- **Component**: one LEGO brick of the screen (e.g. `ScoreRing`, `Board`, `CaseSheet`).
+- **Toast**: the small message that pops up at the top ("Re-planned: 29 hearings re-timed…").
+- **Slide-over / sheet**: the panel that slides in from the right when you click a hearing.
+- **Dialog**: the small box in the middle asking "Which hearing?" / "Which advocate?".
+- **Responsive**: the same page rearranges itself for a phone or a projector.
+
+> 🎤 **Say to a judge:** "The screens are thin. Every number and every decision comes from the
+> tested engine. The data sits behind a small interface, so today it runs offline in the browser,
+> and tomorrow the same screens can run on a shared Supabase database."
+
+---
+
+✅ **Next part (Phase 3):** duration prediction (learning how long hearings really take),
+judge overrides, aid-delivery tracking.
