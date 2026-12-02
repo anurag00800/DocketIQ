@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { BarChart3, CalendarClock, ClipboardPen } from "lucide-react";
+import { BarChart3, CalendarClock, ClipboardPen, LogIn, LogOut } from "lucide-react";
 import { Brand, SiteFooter } from "@/components/brand";
 import { COURTS } from "@/lib/engine";
 import type { CourtId } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
+import { ROLE_LABEL, liveConfigured } from "@/lib/data/live";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -29,7 +30,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <NavLink key={n.href} {...n} active={path === n.href} />
             ))}
           </nav>
-          <label className="ml-auto flex items-center gap-2 text-xs text-white/70">
+          <div className="ml-auto" />
+          <LiveControls />
+          <label className="flex items-center gap-2 text-xs text-white/70">
             <span className="hidden sm:inline">Court</span>
             <select
               value={court}
@@ -99,6 +102,48 @@ export function AppSkeleton() {
         <div className="h-24 animate-pulse rounded-2xl bg-muted" />
         <div className="h-72 animate-pulse rounded-2xl bg-muted" />
       </div>
+    </div>
+  );
+}
+
+/** Demo / Live switch, the Live dot, your role, and sign in / out. */
+function LiveControls() {
+  const { mode, setMode, status, access, email, signOut } = useDemo();
+  if (!liveConfigured) return null;
+  const dot =
+    mode === "demo"
+      ? { color: "bg-white/40", label: status === "offline" ? "Offline: Demo mode" : "Demo mode" }
+      : status === "live"
+        ? { color: "bg-emerald-400", label: "Live" }
+        : { color: "bg-amber-400", label: "Connecting…" };
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative flex rounded-xl bg-white/10 p-0.5 text-xs" role="group" aria-label="Data mode">
+        {(["demo", "live"] as const).map((m) => (
+          <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
+            className={cn("relative z-10 rounded-lg px-2.5 py-1 font-semibold capitalize transition-colors", mode === m ? "text-navy" : "text-white/70 hover:text-white")}>
+            {mode === m && <motion.span layoutId="mode-pill" className="absolute inset-0 -z-10 rounded-lg bg-gold" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
+            {m}
+          </button>
+        ))}
+      </div>
+      <span className="hidden items-center gap-1.5 text-xs text-white/80 lg:flex" title={email ?? undefined}>
+        <span className="relative flex size-2">
+          {mode === "live" && status === "live" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
+          <span className={cn("relative inline-flex size-2 rounded-full", dot.color)} />
+        </span>
+        {dot.label}
+        {mode === "live" && status === "live" && <span className="text-white/50">· {ROLE_LABEL[access]}</span>}
+      </span>
+      {mode === "live" && (access === "viewer" ? (
+        <Link href="/login" className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-gold hover:bg-white/10">
+          <LogIn className="size-3.5" aria-hidden /> Sign in
+        </Link>
+      ) : (
+        <button type="button" onClick={() => void signOut()} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-white/70 hover:bg-white/10 hover:text-white">
+          <LogOut className="size-3.5" aria-hidden /> Sign out
+        </button>
+      ))}
     </div>
   );
 }

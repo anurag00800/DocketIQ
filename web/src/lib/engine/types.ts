@@ -90,6 +90,8 @@ export interface CaseInput {
   text: string;
   /** Days ago the case was registered with the legal-aid desk (0 = today). */
   registeredDaysAgo?: number;
+  /** Litigant mobile number (10 digits). Litigants look up their case with the last 4 digits. */
+  phone?: string;
 }
 
 /** One line of the "why" list: a reason and the points it added. */
@@ -201,6 +203,7 @@ export type ChangeKind =
   | "absent"
   | "outcome"
   | "override"
+  | "setting"
   | "reset";
 
 export interface ChangeLogEntry {

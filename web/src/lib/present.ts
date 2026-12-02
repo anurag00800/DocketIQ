@@ -49,17 +49,27 @@ export const shortTypeName = (t: CaseTypeId) => caseType(t).name.split(" (")[0];
 export const roomName = (court: CourtId, room: number) => COURTS[court].rooms[room]?.name ?? "–";
 export const roomShort = (court: CourtId, room: number) => roomName(court, room).split(" ·")[0];
 
+export interface HearingView {
+  room: number;
+  start: number;
+  end: number;
+  advocate: string;
+}
+
 /** The SMS the litigant would receive (simulated preview only). */
-export function smsText(day: DayState, c: CaseRecord, lang: Lang): string {
-  const cx = COURTS[day.court];
-  const h = hearingOf(day, c.id);
-  const when = h ? `${fmtDate(today(), lang)}, ${formatTime(h.start)}` : fmtDate(hearingDate(day, c.id), lang);
+export function smsFor(court: CourtId, c: CaseRecord, h: HearingView | undefined, date: Date, lang: Lang): string {
+  const cx = COURTS[court];
+  const when = h ? `${fmtDate(date, lang)}, ${formatTime(h.start)}` : fmtDate(date, lang);
   if (lang === "od") {
-    const room = h ? roomShort(day.court, h.room).replace("Court", "କୋର୍ଟ") : "ପରେ ଜଣାଯିବ";
+    const room = h ? roomShort(court, h.room).replace("Court", "କୋର୍ଟ") : "ପରେ ଜଣାଯିବ";
     return `ପ୍ରିୟ ${c.name}, ଆପଣଙ୍କ ମାମଲା ${c.id} ର ଶୁଣାଣି ${when} ରେ ${cx.odia} କୋର୍ଟ (${room}) ରେ ହେବ। ଆଇନଗତ ସହାୟତା ଓକିଲ: ${h?.advocate ?? "ଶୀଘ୍ର ଜଣାଯିବ"}। – DLSA`;
   }
-  const room = h ? roomShort(day.court, h.room) : "to be listed";
+  const room = h ? roomShort(court, h.room) : "to be listed";
   return `Dear ${c.name}, your case ${c.id} will be heard on ${when} at ${cx.name.split(" District")[0]} (${room}). Legal-aid advocate: ${h?.advocate ?? "to be assigned"}. – DLSA`;
+}
+
+export function smsText(day: DayState, c: CaseRecord, lang: Lang): string {
+  return smsFor(day.court, c, hearingOf(day, c.id), hearingDate(day, c.id), lang);
 }
 
 const BRING: Record<CaseTypeId, { en: string; od: string }[]> = {

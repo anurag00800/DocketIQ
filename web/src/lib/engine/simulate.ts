@@ -160,10 +160,18 @@ export function createDemoDay(court: CourtId = "BBSR", opts: DemoOptions = {}): 
  */
 function stampRegistration(day: DayState) {
   for (const c of day.cases) {
-    if (c.registeredDaysAgo !== undefined) continue;
     const k = Number(c.id.split("/").pop()) || 0;
-    c.registeredDaysAgo = 1 + ((k * 7919 + 13) % 21);
+    if (c.registeredDaysAgo === undefined) c.registeredDaysAgo = 1 + ((k * 7919 + 13) % 21);
+    // A simulated (fake but fixed) Indian mobile number, so the litigant lookup can be demoed.
+    if (!c.phone) c.phone = simulatedPhone(c.id);
   }
+}
+
+/** A made-up 10-digit mobile number derived from the case id (same id → same number). */
+export function simulatedPhone(id: string): string {
+  let h = 2166136261;
+  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return "9" + String(h % 1_000_000_000).padStart(9, "0");
 }
 
 /** "Simulate full day": keep adding simulated cases until there are `n`, then re-plan. */

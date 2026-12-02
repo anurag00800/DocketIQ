@@ -92,23 +92,30 @@ export function CauseList() {
           </p>
         </motion.div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Button onClick={simulate} className="diq-shine h-10 rounded-xl bg-navy px-4">
+          <Button onClick={simulate} className="diq-shine h-10 rounded-xl bg-navy px-4" disabled={!demo.can("simulate")}>
             <CalendarPlus aria-hidden /> Simulate full day (45 cases)
           </Button>
-          <Button variant="outline" className="h-10 rounded-xl" onClick={() => setDialog("overrun")} disabled={!day.scheduled.length}>
+          <Button variant="outline" className="h-10 rounded-xl" onClick={() => setDialog("overrun")} disabled={!day.scheduled.length || !demo.can("overrun")}>
             <Timer aria-hidden /> Hearing overran
           </Button>
-          <Button variant="outline" className="h-10 rounded-xl" onClick={() => setDialog("absent")}>
+          <Button variant="outline" className="h-10 rounded-xl" onClick={() => setDialog("absent")} disabled={!demo.can("absent")}>
             <UserX aria-hidden /> Advocate absent
           </Button>
           <Button variant="outline" className="h-10 rounded-xl" onClick={() => setLogOpen(true)}>
             <History aria-hidden /> Log <span className="tabular rounded-full bg-gold-soft px-1.5 text-xs font-bold text-gold-ink">{day.log.length}</span>
           </Button>
-          <Button variant="ghost" className="h-10 rounded-xl" onClick={reset}>
+          <Button variant="ghost" className="h-10 rounded-xl" onClick={reset} disabled={!demo.can("reset")}>
             <RotateCcw aria-hidden /> Reset demo
           </Button>
         </div>
       </div>
+
+      {demo.mode === "live" && demo.access !== "registrar" && (
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center gap-2 rounded-2xl bg-lo-soft px-4 py-2.5 text-sm text-lo">
+          <b>{demo.access === "desk" ? "Legal-aid desk:" : "Read-only view:"}</b>
+          {demo.access === "desk" ? "you can register cases; re-planning and overrides are for the registry." : "this list updates live. Sign in as desk or registrar to make changes."}
+        </motion.div>
+      )}
 
       {/* Summary strip: every claim here is computed from the plan */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -139,7 +146,7 @@ export function CauseList() {
           <Segmented
             value={day.useLearnedDurations ? "learned" : "table"}
             options={[{ v: "table", label: "Planning table" }, { v: "learned", label: "Learned P50/P90" }]}
-            onChange={(v) => setLearned(v === "learned")}
+            onChange={(v) => { if (demo.can("setting")) setLearned(v === "learned"); else toast.error("Only the registrar can change this in Live mode."); }}
             id="dur"
           />
         </div>
@@ -153,7 +160,7 @@ export function CauseList() {
           <Button variant="outline" className="h-9 rounded-xl" onClick={() => { downloadCsv(day); toast.success("Cause list downloaded as CSV."); }}>
             <Download aria-hidden /> Export CSV
           </Button>
-          <Button variant="outline" className="h-9 rounded-xl" onClick={() => setDialog("import")}>
+          <Button variant="outline" className="h-9 rounded-xl" onClick={() => setDialog("import")} disabled={!demo.can("register")}>
             <Upload aria-hidden /> Import CSV
           </Button>
         </div>
