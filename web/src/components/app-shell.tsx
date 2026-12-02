@@ -9,6 +9,7 @@ import { COURTS } from "@/lib/engine";
 import type { CourtId } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
 import { ROLE_LABEL, liveConfigured } from "@/lib/data/live";
+import { DemoTour } from "@/components/tour";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -33,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="ml-auto" />
           <LiveControls />
           <label className="flex items-center gap-2 text-xs text-white/70">
-            <span className="hidden sm:inline">Court</span>
+            <span className="hidden xl:inline">Court</span>
             <select
               value={court}
               onChange={(e) => setCourt(e.target.value as CourtId)}
@@ -42,7 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               {(Object.keys(COURTS) as CourtId[]).map((id) => (
                 <option key={id} value={id}>
-                  {COURTS[id].name.replace(" District Court", "")}
+                  {COURTS[id].name.replace(" District Court", "").replace(" (Khurda)", "")}
                 </option>
               ))}
             </select>
@@ -65,8 +66,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-20">{children}</main>
       <SiteFooter />
+      <DemoTour />
     </div>
   );
 }
@@ -127,13 +129,13 @@ function LiveControls() {
           </button>
         ))}
       </div>
-      <span className="hidden items-center gap-1.5 text-xs text-white/80 lg:flex" title={email ?? undefined}>
+      <span className="flex items-center gap-1.5 text-xs text-white/80" title={email ?? dot.label}>
         <span className="relative flex size-2">
           {mode === "live" && status === "live" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
           <span className={cn("relative inline-flex size-2 rounded-full", dot.color)} />
         </span>
-        {dot.label}
-        {mode === "live" && status === "live" && <span className="text-white/50">· {ROLE_LABEL[access]}</span>}
+        <span className="hidden xl:inline">{dot.label}</span>
+        {mode === "live" && status === "live" && <span className="hidden text-white/50 xl:inline">· {ROLE_LABEL[access]}</span>}
       </span>
       {mode === "live" && (access === "viewer" ? (
         <Link href="/login" className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-gold hover:bg-white/10">

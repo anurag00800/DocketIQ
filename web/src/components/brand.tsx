@@ -24,7 +24,10 @@ export function SiteFooter({ className }: { className?: string }) {
           <strong className="text-foreground">All cases and names are simulated.</strong> Hearing times are planning
           estimates until learned from court data. SMS is a preview only.
         </p>
-        <p>Decision support only: the presiding judge decides the final list. · Team DOCKET_IQ · TX-LAW-01</p>
+        <p>
+          Decision support only: the presiding judge decides the final list. ·{" "}
+          <Link href="/about" className="font-semibold text-navy underline-offset-4 hover:underline">About</Link> · Team DOCKET_IQ · TX-LAW-01
+        </p>
       </div>
     </footer>
   );

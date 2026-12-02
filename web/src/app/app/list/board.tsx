@@ -56,7 +56,7 @@ export function Board({
                 )}
                 style={{ left: `${X(m)}%` }}
               >
-                {m % 60 === 0 || m === DAY_START ? formatTime(m).replace(":00", "") : "·"}
+                {m === DAY_START ? "10:30" : m % 60 === 0 ? formatTime(m).replace(":00", "") : "·"}
               </span>
             ))}
           </div>
