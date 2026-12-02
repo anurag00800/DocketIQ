@@ -9,7 +9,8 @@
 //  • A case whose 20-minute slot would end after 4:30 PM is pushed to another day.
 
 import { ADVOCATES, COURTS, DAY_END, DAY_START, LUNCH_END, LUNCH_START, caseType } from "./reference";
-import { plannedMinutes } from "./triage";
+import { plannedMinutes } from "./duration";
+import type { DurationModel } from "./duration";
 import type { CaseRecord, CourtId, Hearing } from "./types";
 
 export const MANUAL_SLOT = 20;
@@ -21,7 +22,7 @@ export interface ManualResult {
   overflow: string[];
 }
 
-export function manualList(cases: CaseRecord[], court: CourtId): ManualResult {
+export function manualList(cases: CaseRecord[], court: CourtId, durations: DurationModel | null = null): ManualResult {
   const roomCount = COURTS[court].rooms.length;
   const advs = ADVOCATES[court];
   const roomFree = Array<number>(roomCount).fill(DAY_START);
@@ -36,7 +37,7 @@ export function manualList(cases: CaseRecord[], court: CourtId): ManualResult {
       let s = roomFree[room];
       // The clerk only checks the 20-minute slot against lunch, not the real duration.
       if (s < LUNCH_END && s + MANUAL_SLOT > LUNCH_START) s = LUNCH_END;
-      const real = plannedMinutes(c);
+      const real = plannedMinutes(c, durations); // how long it really takes
       if (s + MANUAL_SLOT > DAY_END) {
         overflow.push(c.id);
         return;

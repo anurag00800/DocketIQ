@@ -37,6 +37,8 @@ export interface CaseType {
 
 export interface Room {
   name: string;
+  /** The building the room is in. An advocate needs 30 minutes to move between buildings. */
+  building: string;
 }
 
 export interface Court {
@@ -86,6 +88,8 @@ export interface CaseInput {
   filed: number;
   /** The plain-words description typed at intake. */
   text: string;
+  /** Days ago the case was registered with the legal-aid desk (0 = today). */
+  registeredDaysAgo?: number;
 }
 
 /** One line of the "why" list: a reason and the points it added. */
@@ -123,6 +127,21 @@ export interface CaseRecord extends CaseInput {
   /** Extra minutes added when a hearing overran. */
   extraMinutes: number;
   triage: Triage;
+  /** Real minutes the hearing took (recorded when marked "held"). */
+  actualMinutes?: number;
+  /** Reason given when adjourned. */
+  outcomeReason?: string;
+  /** A slot fixed by the judge/registrar ("Move"). Re-plans keep it unless its advocate is absent. */
+  manualSlot?: { room: number; start: number; advocate: string } | null;
+}
+
+/** One past hearing: how long it really took. The duration model learns from these. */
+export interface DurationRecord {
+  type: CaseTypeId;
+  long: boolean;
+  minutes: number;
+  /** "history" = simulated past hearings; "recorded" = marked held in this demo. */
+  source: "history" | "recorded";
 }
 
 /** One booked hearing on today's cause list. */
@@ -217,6 +236,12 @@ export interface DayState {
   rngExtra: number;
   /** Share of criminal custody cases simulated as first-time offenders (0 to 1). */
   firstTimeRate: number;
+  /** Past hearings with their real durations (the duration model learns from these). */
+  history: DurationRecord[];
+  /** true = plan with learned P50/P90 times; false = the fixed planning table. */
+  useLearnedDurations: boolean;
+  /** true = keep 30 minutes for advocates moving between buildings. */
+  travelGap: boolean;
   /** Next case number to hand out. */
   nextIndex: number;
 }

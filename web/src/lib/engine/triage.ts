@@ -97,9 +97,3 @@ export function triage(c: CaseInput): Triage {
 
   return { score, level: levelFor(score), reasons, bnss479, bnss479Excluded };
 }
-
-/** Planned minutes for a hearing: the type's normal or long time, plus any overrun. */
-export function plannedMinutes(c: Pick<CaseInput, "type" | "longHearing"> & { extraMinutes?: number }): number {
-  const t = caseType(c.type);
-  return (c.longHearing ? t.longMin : t.shortMin) + (c.extraMinutes ?? 0);
-}

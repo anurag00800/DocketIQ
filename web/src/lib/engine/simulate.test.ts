@@ -50,7 +50,7 @@ describe("THE PITCH NUMBERS (Bhubaneswar, seed 2026, 45 cases)", () => {
 
 describe("faithful port: matches the old prototype exactly on its seed (7)", () => {
   it("full day: urgent wait 3.08 h → 0.30 h, double-bookings 9 → 0, skill 62.5% → 100%", () => {
-    const r = compare(fullDay({ seed: 7 }));
+    const r = compare(fullDay({ seed: 7, travelGap: false }));
     expect(r.manual.urgentWaitHours.toFixed(2)).toBe("3.08");
     expect(r.docketiq.urgentWaitHours.toFixed(2)).toBe("0.30");
     expect(r.manual.doubleBookings).toBe(9);
@@ -59,7 +59,7 @@ describe("faithful port: matches the old prototype exactly on its seed (7)", () 
     expect(r.docketiq.skillMatchPct).toBe(100);
   });
   it("after overrun + advocate absent: urgent wait 3.08 h → 0.74 h", () => {
-    const r = compare(pitchScenario({ seed: 7 }));
+    const r = compare(pitchScenario({ seed: 7, travelGap: false }));
     expect(r.manual.urgentWaitHours.toFixed(1)).toBe("3.1");
     expect(r.docketiq.urgentWaitHours.toFixed(2)).toBe("0.74");
     expect(r.docketiq.urgentWaitHours.toFixed(1)).toBe("0.7");

@@ -9,9 +9,12 @@
 // All functions here return a NEW day and leave the old one untouched, which makes
 // "before vs after" comparisons and undo easy.
 
-import { COURTS, DAY_START, caseType, formatTime } from "./reference";
-import { plan } from "./scheduler";
-import { plannedMinutes, triage } from "./triage";
+import { ADVOCATES, BUFFER, COURTS, DAY_END, DAY_START, LUNCH_END, LUNCH_START, TRAVEL_GAP, caseType, formatTime } from "./reference";
+import { freeAt, plan } from "./scheduler";
+import type { Interval } from "./scheduler";
+import { triage } from "./triage";
+import { buildDurationModel, plannedMinutes } from "./duration";
+import type { DurationModel } from "./duration";
 import type {
   CaseInput,
   CaseRecord,
@@ -29,6 +32,16 @@ export function makeCaseRecord(input: CaseInput): CaseRecord {
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
+
+/** The duration model the day plans with (null = planning table). */
+export function modelOf(day: DayState): DurationModel | null {
+  return day.useLearnedDurations ? buildDurationModel(day.history) : null;
+}
+
+/** Minutes a case is planned for on this day (learned or table, plus overrun). */
+export function minutesFor(day: DayState, c: CaseRecord): number {
+  return plannedMinutes(c, modelOf(day));
+}
 
 /** Where each case sits right now (today's slot, a later day, or nowhere). */
 export function slotsOf(day: DayState): Map<string, Slot> {
@@ -100,6 +113,7 @@ function pushLog(
  */
 export function replanDay(day: DayState, opts: { from?: number; fixed?: Hearing[] } = {}): DayState {
   const d = clone(day);
+  const model = modelOf(d);
   const done = new Set(d.cases.filter((c) => c.status !== "listed").map((c) => c.id));
   const keep: Hearing[] = [];
   const kept = new Set<string>();
@@ -109,6 +123,25 @@ export function replanDay(day: DayState, opts: { from?: number; fixed?: Hearing[
       kept.add(h.caseId);
     }
   }
+  // A slot set by the judge/registrar ("Move") stays, unless its advocate is now absent.
+  for (const c of d.cases) {
+    if (c.status !== "listed" || !c.manualSlot || kept.has(c.id)) continue;
+    if (d.absent.includes(c.manualSlot.advocate)) {
+      c.manualSlot = null;
+      continue;
+    }
+    const { room, start, advocate } = c.manualSlot;
+    const adv = ADVOCATES[d.court].find((a) => a.name === advocate);
+    keep.push({
+      caseId: c.id,
+      room,
+      start,
+      end: start + plannedMinutes(c, model),
+      advocate,
+      skillMatch: !!adv && adv.skills.includes(caseType(c.type).skill),
+    });
+    kept.add(c.id);
+  }
   for (const h of opts.fixed ?? []) {
     if (!kept.has(h.caseId)) {
       keep.push(h);
@@ -116,7 +149,13 @@ export function replanDay(day: DayState, opts: { from?: number; fixed?: Hearing[
     }
   }
   const toPlan = d.cases.filter((c) => c.status === "listed" && !kept.has(c.id));
-  const p = plan(toPlan, d.court, { from: opts.from, fixed: keep, absent: d.absent });
+  const p = plan(toPlan, d.court, {
+    from: opts.from,
+    fixed: keep,
+    absent: d.absent,
+    durations: model,
+    travelGap: d.travelGap ? TRAVEL_GAP : 0,
+  });
   d.scheduled = p.scheduled;
   d.overflow = p.overflow;
   d.advocates = p.advocates;
@@ -159,7 +198,7 @@ export function overrun(day: DayState, caseId: string, extraMinutes = 40, now?: 
   const d = clone(day);
   const c = d.cases.find((x) => x.id === caseId)!;
   c.extraMinutes += extraMinutes;
-  const newEnd = h.start + plannedMinutes(c);
+  const newEnd = h.start + minutesFor(d, c);
   const fixed = d.scheduled
     .filter((x) => x.caseId === caseId || (x.start < at && d.cases.find((k) => k.id === x.caseId)?.status === "listed"))
     .map((x) => (x.caseId === caseId ? { ...x, end: newEnd } : x));
@@ -193,20 +232,136 @@ export function busiestAdvocate(day: DayState): string | null {
   return sorted[0]?.name ?? null;
 }
 
-/** Record what happened at a hearing. The hearing stays fixed from now on. */
+/**
+ * Record what happened at a hearing. The hearing stays fixed from now on.
+ * For a HELD hearing, the real minutes are saved and added to the history, so the
+ * duration model learns from it.
+ */
 export function recordOutcome(
   day: DayState,
   caseId: string,
   outcome: "held" | "adjourned",
   reason = "",
   now = DAY_START,
+  actualMinutes?: number,
 ): DayState {
   const d = clone(day);
   const c = d.cases.find((x) => x.id === caseId);
   if (!c) throw new Error(`Unknown case ${caseId}`);
   c.status = outcome;
-  pushLog(d, day, "outcome", now,
-    `${caseId} marked ${outcome}${reason ? ` (${reason})` : ""}`,
-    "Outcome recorded");
+  if (outcome === "adjourned") c.outcomeReason = reason || undefined;
+  let extra = "";
+  if (outcome === "held" && actualMinutes !== undefined && actualMinutes > 0) {
+    const planned = minutesFor(day, c);
+    c.actualMinutes = Math.round(actualMinutes);
+    d.history.push({ type: c.type, long: c.longHearing, minutes: c.actualMinutes, source: "recorded" });
+    extra = `: took ${c.actualMinutes} min (planned ${planned})`;
+  }
+  pushLog(d, day, "outcome", now, `${caseId} marked ${outcome}${reason ? ` (${reason})` : ""}${extra}`, "Outcome recorded");
   return d;
+}
+
+// ---------- judge / registrar overrides ----------
+
+/** "Pin to top": the case is planned before every other case. A reason is required. */
+export function pinCase(day: DayState, caseId: string, reason: string, who = "Presiding judge", now = DAY_START): DayState {
+  if (!reason.trim()) throw new Error("A reason is required for every override.");
+  const d = clone(day);
+  const c = d.cases.find((x) => x.id === caseId);
+  if (!c) throw new Error(`Unknown case ${caseId}`);
+  if (c.status !== "listed") throw new Error("This hearing already has an outcome.");
+  c.pinned = true;
+  c.manualSlot = null;
+  const after = replanDay(d, { from: now, fixed: startedBefore(d, now).filter((h) => h.caseId !== caseId) });
+  const s = summarise(diffDays(day, after).filter((x) => x.caseId !== caseId));
+  const e = pushLog(after, day, "override", now, `${caseId} (${c.name}) pinned to the top by ${who}; ${s.retimed} hearings re-timed`, reason.trim());
+  e.who = who;
+  return after;
+}
+
+/**
+ * "Move": put a hearing in a chosen room at a chosen time. A reason is required.
+ * The move is refused (with a plain-English message) if it would cross lunch, run past
+ * 4:30 PM, overlap another hearing in that room, or leave no advocate free.
+ * The current advocate is kept if free; otherwise the best free advocate (skill first).
+ */
+export function moveHearing(
+  day: DayState,
+  caseId: string,
+  room: number,
+  start: number,
+  reason: string,
+  who = "Registrar",
+  now = DAY_START,
+): DayState {
+  if (!reason.trim()) throw new Error("A reason is required for every override.");
+  const c0 = day.cases.find((x) => x.id === caseId);
+  if (!c0) throw new Error(`Unknown case ${caseId}`);
+  if (c0.status !== "listed") throw new Error("This hearing already has an outcome and cannot be moved.");
+  const dur = minutesFor(day, c0);
+  const need = dur + BUFFER;
+  const earliest = Math.max(now, DAY_START);
+  if (start < earliest) throw new Error(`Choose a time at or after ${formatTime(earliest)}.`);
+  if (start + need > DAY_END) throw new Error("That would run past 4:30 PM.");
+  if (start < LUNCH_END && start + need > LUNCH_START) throw new Error("That would run into the lunch break (1:30–2:00 PM).");
+
+  // Everything else keeps its slot while we check the target.
+  const others = day.scheduled.filter((h) => h.caseId !== caseId);
+  const roomBusy: Interval[] = others.filter((h) => h.room === room).map((h) => [h.start, h.end + BUFFER]);
+  if (freeAt(roomBusy, start, need) !== start) {
+    throw new Error(`${COURTS[day.court].rooms[room].name} is busy at ${formatTime(start)}.`);
+  }
+
+  const skill = caseType(c0.type).skill;
+  const building = COURTS[day.court].rooms[room].building;
+  const gap = day.travelGap ? TRAVEL_GAP : 0;
+  const advFree = (name: string) => {
+    const busy: Interval[] = others
+      .filter((h) => h.advocate === name)
+      .map((h) =>
+        COURTS[day.court].rooms[h.room].building === building || gap === 0
+          ? ([h.start, h.end + BUFFER] as Interval)
+          : ([h.start - gap, h.end + gap] as Interval),
+      );
+    return freeAt(busy, start, need) === start;
+  };
+  const current = day.scheduled.find((h) => h.caseId === caseId)?.advocate;
+  const present = ADVOCATES[day.court].filter((a) => !day.absent.includes(a.name));
+  const candidates = [
+    ...present.filter((a) => a.name === current && a.skills.includes(skill)),
+    ...present.filter((a) => a.skills.includes(skill)),
+    ...present,
+  ];
+  const adv = candidates.find((a) => advFree(a.name));
+  if (!adv) throw new Error(`No advocate is free at ${formatTime(start)}.`);
+
+  const d = clone(day);
+  const c = d.cases.find((x) => x.id === caseId)!;
+  c.manualSlot = { room, start, advocate: adv.name };
+  const after = replanDay(d, { from: now, fixed: startedBefore(d, now).filter((h) => h.caseId !== caseId) });
+  const s = summarise(diffDays(day, after).filter((x) => x.caseId !== caseId));
+  const e = pushLog(
+    after,
+    day,
+    "override",
+    now,
+    `${caseId} (${c.name}) moved to ${COURTS[day.court].rooms[room].name}, ${formatTime(start)} with ${adv.name} by ${who}; ${s.retimed} other hearings re-timed`,
+    reason.trim(),
+  );
+  e.who = who;
+  return after;
+}
+
+/** Add several cases at once (CSV import) and re-plan once. */
+export function registerMany(day: DayState, inputs: CaseInput[], now = DAY_START, source = "CSV import"): DayState {
+  if (!inputs.length) return day;
+  const withCases = clone(day);
+  for (const input of inputs) {
+    withCases.cases.push(makeCaseRecord(input));
+    withCases.nextIndex++;
+  }
+  const after = replanDay(withCases, { from: now, fixed: startedBefore(withCases, now) });
+  const listed = inputs.filter((i) => after.scheduled.some((h) => h.caseId === i.id)).length;
+  pushLog(after, day, "register", now, `${inputs.length} cases imported: ${listed} listed today, ${inputs.length - listed} rolled to later dates`, source);
+  return after;
 }
