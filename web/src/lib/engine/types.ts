@@ -212,6 +212,11 @@ export interface DayState {
   log: ChangeLogEntry[];
   /** Random-number state, so "simulate" keeps going reproducibly. */
   rng: number;
+  /** A second random stream for the newer fields (first-time offender), so adding
+   *  them doesn't change the prototype's original simulated cases. */
+  rngExtra: number;
+  /** Share of criminal custody cases simulated as first-time offenders (0 to 1). */
+  firstTimeRate: number;
   /** Next case number to hand out. */
   nextIndex: number;
 }
