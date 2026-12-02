@@ -1,9 +1,11 @@
 "use client";
-// login-form.tsx — sign in with a magic link (email), or one click as a judge (read-only).
+// login-form.tsx — sign in with email + password, a magic link (email), or one click as a judge (read-only).
+// Password accounts are created by the administrator in the Supabase dashboard, so signing in
+// sends no email (Supabase's free email sender only allows a few emails per hour).
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { Eye, Mail, MailCheck } from "lucide-react";
+import { Eye, KeyRound, Mail, MailCheck } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +14,8 @@ import { liveConfigured, supabase, withTimeout } from "@/lib/data/live";
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [method, setMethod] = useState<"password" | "link">("password");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +37,29 @@ export function LoginForm() {
     } catch (err) {
       setError((err as Error).message);
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function passwordLogin(e: React.FormEvent) {
+    e.preventDefault();
+    const sb = supabase();
+    if (!sb) return;
+    setBusy(true);
+    setError("");
+    try {
+      await sb.auth.signOut();
+      const { error: err } = await withTimeout(sb.auth.signInWithPassword({ email: email.trim(), password }), 8000, "signing in");
+      if (err) throw err;
+      try {
+        localStorage.setItem("docketiq:mode", "live");
+      } catch {
+        /* ignore */
+      }
+      router.push("/app/list");
+    } catch (err) {
+      const msg = (err as Error).message;
+      setError(/invalid login credentials/i.test(msg) ? "Email or password is not right. Check for typos and try again." : msg);
       setBusy(false);
     }
   }
@@ -79,7 +106,32 @@ export function LoginForm() {
               <span className="h-px flex-1 bg-border" /> or, for the desk and registry <span className="h-px flex-1 bg-border" />
             </div>
 
-            {sent ? (
+            <div className="relative mb-4 flex rounded-xl bg-secondary p-1 text-sm" role="group" aria-label="Sign-in method">
+              {(["password", "link"] as const).map((m) => (
+                <button key={m} type="button" onClick={() => { setMethod(m); setError(""); }} aria-pressed={method === m}
+                  className={`relative z-10 flex-1 rounded-lg px-3 py-1.5 font-semibold transition-colors ${method === m ? "text-white" : "text-muted-foreground"}`}>
+                  {method === m && <motion.span layoutId="login-method" className="absolute inset-0 -z-10 rounded-lg bg-navy" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
+                  {m === "password" ? "Password" : "Email link"}
+                </button>
+              ))}
+            </div>
+
+            {method === "password" ? (
+              <form onSubmit={passwordLogin} className="grid gap-3">
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Work email
+                  <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className="h-11" autoComplete="username" />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Password
+                  <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="h-11" autoComplete="current-password" />
+                </label>
+                <Button type="submit" disabled={busy || !email || !password} className="h-11 rounded-xl bg-navy font-semibold">
+                  <KeyRound aria-hidden /> Sign in
+                </Button>
+                <p className="text-xs text-muted-foreground">Accounts are created by the court administrator. Your role (desk or registrar) comes with your account.</p>
+              </form>
+            ) : sent ? (
               <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="rounded-2xl bg-ok-soft p-4 text-sm text-ok">
                 <MailCheck className="mb-2 size-6" aria-hidden />
                 <b>Check your inbox.</b> We sent a sign-in link to {email}. Open it on this device. (It can take a minute; check spam.)
