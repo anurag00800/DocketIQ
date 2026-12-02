@@ -22,6 +22,10 @@ Flow: Register (plain-words intake) → Triage (0–100 urgency score with reaso
 advocate, one click, logged) → Track (Odia/English SMS preview, litigant view, outcomes,
 fairness, manual list vs DocketIQ).
 
+## Live links
+- New website (Vercel, auto-deploys from main of https://github.com/anurag00800/DocketIQ, Root Directory = web): https://docket-iq-psi.vercel.app
+- Original prototype (GitHub Pages): https://anurag00800.github.io/docketiq-prototype/
+
 ## Existing prototype (source of truth for the logic)
 https://github.com/anurag00800/docketiq-prototype – a single index.html (HTML/CSS/vanilla JS),
 live on GitHub Pages. Port its logic faithfully, then improve it.

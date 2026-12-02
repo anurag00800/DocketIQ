@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <b><a href="https://anurag00800.github.io/docketiq-prototype/">▶ Try the live prototype</a></b>
+  <b><a href="https://docket-iq-psi.vercel.app">▶ Live demo: docket-iq-psi.vercel.app</a></b>
+  &nbsp;·&nbsp; <a href="https://anurag00800.github.io/docketiq-prototype/">Original prototype</a>
   &nbsp;·&nbsp; <a href="#-how-it-works">How it works</a>
   &nbsp;·&nbsp; <a href="#-results-on-a-simulated-45-case-day">Results</a>
   &nbsp;·&nbsp; <a href="#-run-it-locally">Run locally</a>
