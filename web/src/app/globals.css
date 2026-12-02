@@ -7,9 +7,27 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-inter), var(--font-oriya), system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-heading: var(--font-inter), var(--font-oriya), system-ui, sans-serif;
+  --font-odia: var(--font-oriya), var(--font-inter), system-ui, sans-serif;
+  --color-navy: #0F1B33;
+  --color-navy-2: #1E2E52;
+  --color-navy-3: #2A3D66;
+  --color-gold: #E0A526;
+  --color-gold-soft: #FFF3D6;
+  --color-gold-ink: #8A5A00;
+  --color-hi: #C2410C;
+  --color-hi-soft: #FDE7DC;
+  --color-hi-edge: #EA580C;
+  --color-md: #B45309;
+  --color-md-soft: #FEF3C7;
+  --color-md-edge: #D97706;
+  --color-lo: #075985;
+  --color-lo-soft: #E0F2FE;
+  --color-lo-edge: #0284C7;
+  --color-ok: #15803D;
+  --color-ok-soft: #DCFCE7;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,38 +67,38 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #F4F6FA;
+  --foreground: #0F1B33;
+  --card: #FFFFFF;
+  --card-foreground: #0F1B33;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F1B33;
+  --primary: #0F1B33;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEF1F6;
+  --secondary-foreground: #0F1B33;
+  --muted: #EEF1F6;
+  --muted-foreground: #556179;
+  --accent: #FFF3D6;
+  --accent-foreground: #0F1B33;
+  --destructive: #C2410C;
+  --border: #DFE3EA;
+  --input: #D3D9E3;
+  --ring: #E0A526;
+  --chart-1: #0F1B33;
+  --chart-2: #E0A526;
+  --chart-3: #9AA5B8;
+  --chart-4: #2A3D66;
+  --chart-5: #0284C7;
+  --radius: 0.75rem;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F1B33;
+  --sidebar-primary: #0F1B33;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EEF1F6;
+  --sidebar-accent-foreground: #0F1B33;
+  --sidebar-border: #DFE3EA;
+  --sidebar-ring: #E0A526;
 }
 
 .dark {
@@ -128,3 +146,19 @@
     @apply font-sans;
   }
 }
+/* ---------- DocketIQ extras ---------- */
+.font-odia { font-family: var(--font-odia); }
+.tabular { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+
+/* A re-planned hearing flashes gold for a moment. */
+@keyframes diq-flash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(224, 165, 38, 0); }
+  20%, 60% { box-shadow: 0 0 0 4px rgba(224, 165, 38, 0.95); }
+}
+.diq-flash { animation: diq-flash 1.6s ease-in-out 2; z-index: 5; }
+@keyframes diq-pop { from { transform: scale(0.96); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+.diq-pop { animation: diq-pop 0.35s ease-out; }
+/* Adjourned hearings get diagonal stripes. */
+.diq-stripes { background-image: repeating-linear-gradient(135deg, rgba(15,27,51,0.06) 0 6px, transparent 6px 12px); }
+@media (prefers-reduced-motion: reduce) { .diq-flash, .diq-pop { animation: none; } }

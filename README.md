@@ -141,7 +141,7 @@ by 40 minutes **and** an advocate was marked absent.
 | Working prototype (single-file HTML), [live on GitHub Pages](https://anurag00800.github.io/docketiq-prototype/) | ✅ Built |
 | Next.js + TypeScript project, automated tests, CI | ✅ Built |
 | Scheduling engine in TypeScript (triage, BNSS 479 incl. first-time-offender rule, scheduler, re-plan, metrics) with 50 automated tests | ✅ Built |
-| New screens: landing, register, cause-list board, insights, litigant view | ⏳ Next |
+| Website: landing page, plain-words register with live triage, cause-list board (simulate, overrun, absent, outcomes, change log), insights, Odia litigant view | ✅ Built |
 | Hearing-duration prediction (P50 / P90 learned from recorded hearings) | ⏳ Planned |
 | Judge / registrar overrides with a full audit log | ⏳ Planned |
 | CSV import / export of the cause list | ⏳ Planned |
