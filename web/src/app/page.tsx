@@ -2,6 +2,7 @@
 // Every number and the living cause-list are COMPUTED here by the engine when the site
 // is built (same fixed seed as the demo), so they can never drift from what the demo shows.
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BarChart3, CalendarClock, ClipboardPen, Code2, Gauge, LogIn, PlayCircle, RefreshCcw, ShieldCheck } from "lucide-react";
 import { Brand, SiteFooter } from "@/components/brand";
@@ -25,6 +26,28 @@ import {
   summarise,
 } from "@/lib/engine";
 import type { CaseInput, DayState } from "@/lib/engine";
+
+// Search engines: this page is the official home of DocketIQ (canonical link), and the JSON-LD
+// block below tells Google the site name, so a search for "DocketIQ" can show it by name.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const SITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: "DocketIQ", alternateName: ["Docket IQ", "DocketIQ TX-LAW-01"], url: "https://docket-iq-psi.vercel.app/" },
+    {
+      "@type": "WebApplication",
+      name: "DocketIQ",
+      url: "https://docket-iq-psi.vercel.app/",
+      applicationCategory: "GovernmentApplication",
+      operatingSystem: "Any (web browser)",
+      description:
+        "Legal-aid case triage and dynamic cause-list scheduling for Odisha's district courts. Built by Team DOCKET_IQ (ITER, SOA) for SOA TechXpress 2026. All cases shown are simulated.",
+      sameAs: ["https://github.com/anurag00800/DocketIQ"],
+      offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+    },
+  ],
+};
 
 const STEPS = [
   { icon: ClipboardPen, title: "Register", text: "Plain-words intake. Case type and key facts detected as you type." },
@@ -167,6 +190,7 @@ export default function Landing() {
         </div>
       </header>
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }} />
       <main className="flex-1">
         {/* ---------- The problem in 3 numbers ---------- */}
         <section className="relative z-10 mx-auto -mt-14 max-w-6xl px-4" aria-label="The problem in numbers">
