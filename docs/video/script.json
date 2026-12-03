@@ -1,190 +1,47 @@
 {
- "scenes": [
-  {
-   "img": "01-hero",
-   "label": "DocketIQ",
-   "zoom": [
-    0.62,
-    0.4,
-    1.0,
-    1.05
-   ],
-   "lines": [
-    {
-     "cap": "This is DocketIQ.",
-     "say": "This is Docket I Q."
-    },
-    {
-     "cap": "It helps Odisha's district courts decide which legal-aid cases are heard first,",
-     "say": "It helps Odeesha's district courts decide which legal aid cases are heard first,"
-    },
-    {
-     "cap": "and plans each day's cause list so nothing clashes.",
-     "say": "and plans each day's cause list, so nothing clashes."
-    }
-   ]
-  },
-  {
-   "img": "02-numbers",
-   "label": "The problem",
-   "zoom": [
-    0.5,
-    0.35,
-    1.0,
-    1.1
-   ],
-   "lines": [
-    {
-     "cap": "Today, legal aid is given out by hand.",
-     "say": "Today, legal aid is given out by hand."
-    },
-    {
-     "cap": "So urgent cases, like an undertrial already eligible for release, get lost in the queue.",
-     "say": "So urgent cases, like an undertrial who is already eligible for release, can get lost in the queue."
-    }
-   ]
-  },
-  {
-   "img": "03-register",
-   "label": "Step 1–2 · Register & Triage",
-   "zoom": [
-    0.35,
-    0.3,
-    1.0,
-    1.25
-   ],
-   "lines": [
-    {
-     "cap": "It starts on the Register page.",
-     "say": "It starts on the Register page."
-    },
-    {
-     "cap": "The legal-aid desk types what happened, in plain words.",
-     "say": "The legal aid desk types what happened, in plain words."
-    },
-    {
-     "cap": "DocketIQ detects the case type and gives an urgency score from 0 to 100,",
-     "say": "Docket I Q detects the case type, and gives an urgency score from zero to one hundred,"
-    },
-    {
-     "cap": "with every point explained.",
-     "say": "with every point explained."
-    }
-   ]
-  },
-  {
-   "img": "04-list",
-   "label": "Step 3 · Schedule",
-   "zoom": [
-    0.5,
-    0.5,
-    1.0,
-    1.12
-   ],
-   "lines": [
-    {
-     "cap": "On the cause list, the most urgent cases choose first.",
-     "say": "On the cause list, the most urgent cases choose first."
-    },
-    {
-     "cap": "Each gets the earliest slot where a free courtroom and a lawyer with the right skill meet.",
-     "say": "Each one gets the earliest slot where a free courtroom, and a lawyer with the right skill, meet."
-    },
-    {
-     "cap": "No lawyer is ever booked in two rooms at once.",
-     "say": "No lawyer is ever booked in two rooms at once."
-    }
-   ]
-  },
-  {
-   "img": "05b-absent",
-   "label": "Step 4 · Re-plan",
-   "zoom": [
-    0.3,
-    0.55,
-    1.0,
-    1.3
-   ],
-   "lines": [
-    {
-     "cap": "When a hearing runs late, or a lawyer is absent,",
-     "say": "When a hearing runs late, or a lawyer is absent,"
-    },
-    {
-     "cap": "one click re-plans the rest of the day, and every move is logged with its reason.",
-     "say": "one click re-plans the rest of the day, and every move is logged, with its reason."
-    }
-   ]
-  },
-  {
-   "img": "06-insights",
-   "label": "Step 5 · Track",
-   "zoom": [
-    0.3,
-    0.3,
-    1.0,
-    1.3
-   ],
-   "lines": [
-    {
-     "cap": "Insights compares DocketIQ with a manual list on the same 45 simulated cases.",
-     "say": "Insights compares Docket I Q with a manual list, on the same forty five simulated cases."
-    },
-    {
-     "cap": "Urgent cases waited 3.9 hours by hand, and half an hour with DocketIQ.",
-     "say": "Urgent cases waited three point nine hours by hand, and half an hour with Docket I Q."
-    }
-   ]
-  },
-  {
-   "img": "07-litigant",
-   "label": "Litigant view",
-   "phone": true,
-   "lines": [
-    {
-     "cap": "Litigants check their own hearing on their phone, in Odia or English,",
-     "say": "Litigants can check their own hearing on their phone, in Odia or English,"
-    },
-    {
-     "cap": "after entering the last 4 digits of their phone number.",
-     "say": "after entering the last four digits of their phone number."
-    }
-   ]
-  },
-  {
-   "img": "08-signin",
-   "label": "Get started",
-   "zoom": [
-    0.5,
-    0.55,
-    1.0,
-    1.08
-   ],
-   "lines": [
-    {
-     "cap": "To begin, pick your card on the front page:",
-     "say": "To begin, pick your card on the front page:"
-    },
-    {
-     "cap": "judge, legal-aid desk, registrar, or litigant.",
-     "say": "judge, legal aid desk, registrar, or litigant."
-    },
-    {
-     "cap": "Or press “Start the 90-second demo”. No login needed.",
-     "say": "Or press, Start the ninety second demo. No login needed."
-    }
-   ]
-  },
-  {
-   "img": null,
-   "label": "",
-   "end": true,
-   "lines": [
-    {
-     "cap": "All cases are simulated. DocketIQ plans hearings, but the judge always decides.",
-     "say": "All cases in Docket I Q are simulated. It plans hearings, but the judge always decides."
-    }
-   ]
-  }
- ]
+  "voice": "en-IN-NeerjaExpressiveNeural",
+  "rate": "+9%",
+  "scenes": [
+    { "id": "intro", "lines": [
+      "Hi! Let me show you how DocketIQ works, in under two minutes."
+    ] },
+    { "id": "problem", "lines": [
+      "In Odisha's district courts, legal aid is still sorted by hand.",
+      "So a case like Sushila's, who has spent 640 days in jail waiting for trial, can sink to the bottom of the pile.",
+      "And courtrooms sit empty in the morning, then overflow in the afternoon."
+    ] },
+    { "id": "register", "lines": [
+      "DocketIQ fixes this in five steps.",
+      "Step one, Register. The legal aid desk just types what happened, in plain words,",
+      "and DocketIQ picks out the case type and the key facts."
+    ] },
+    { "id": "triage", "lines": [
+      "Step two, Triage. Every case gets an urgency score out of 100, and every point has a reason.",
+      "Sushila gets 80, because she is already eligible for release under B N S S Section 479."
+    ] },
+    { "id": "schedule", "lines": [
+      "Step three, Schedule. The most urgent cases go first,",
+      "into the earliest free courtroom, with a lawyer who has the right skill.",
+      "And no lawyer is ever booked in two rooms at once."
+    ] },
+    { "id": "replan", "lines": [
+      "Step four, Re-plan. A hearing runs late? A lawyer is absent?",
+      "One click, and the rest of the day rearranges itself, with every change logged."
+    ] },
+    { "id": "track", "lines": [
+      "Step five, Track. On the same 45 simulated cases,",
+      "urgent cases waited 3.9 hours with a manual list, and just half an hour with DocketIQ.",
+      "Double bookings dropped from 16 to zero."
+    ] },
+    { "id": "litigant", "lines": [
+      "And families can check their hearing on their phone, in Odia or English."
+    ] },
+    { "id": "site", "lines": [
+      "To try it, open the website and pick your card: judge, legal aid desk, registrar, or litigant.",
+      "Or press the 90 second demo. No login needed."
+    ] },
+    { "id": "end", "lines": [
+      "All cases here are simulated. DocketIQ plans the day, but the judge always decides."
+    ] }
+  ]
 }

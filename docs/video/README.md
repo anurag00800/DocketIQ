@@ -1,19 +1,24 @@
 # The front-page video: how it was made
 
-The video on the front page (`web/public/video/docketiq-tour.mp4`, 1:45, 1280×720, about 15 MB)
-is a narrated tour of the **real live website**. There are no AI-generated pictures in it.
+The video on the front page (`web/public/video/docketiq-tour.mp4`, 1:53, 1280×720, about 13 MB)
+is an **animated stick-figure explainer**. A guide (the stick figure with the gold tie) walks
+through the problem and the five steps. Every picture is drawn in code: there are no
+AI-generated images. The last part shows real screenshots of the live website.
 
 | Step | File | What it does |
 |---|---|---|
-| 1. Screenshots | `capture.mjs` | Opens the live site in Chrome (Demo mode), presses R, S, O, A, I, fills the Register example and opens the litigant page, and saves a screenshot of each step. |
-| 2. Script | `script.json` | One scene per screenshot. Each line has `cap` (the caption on screen) and `say` (how the voice says it, e.g. "Docket I Q"). |
-| 3. Voice | Windows' built-in text-to-speech (Microsoft David, rate 1) | Each line becomes a WAV file; `durations.json` stores how long each one is. |
-| 4. Video | `compose.html` + `record.mjs` | Chrome draws each scene (slow zoom, gold step label, captions, "Simulated demo data" badge), plays the voice at the right times, and records it all to MP4. |
+| 1. Script | `script.json` | 10 scenes (intro, problem, the 5 steps, litigant, website, the judge decides), one sentence per line. |
+| 2. Voice | `tts.py` | Makes one MP3 per line with **edge-tts** (Microsoft's free read-aloud voice *en-IN-NeerjaExpressiveNeural*, Indian English), plus the timing of every word (`words.json`). The script text is sent to Microsoft's read-aloud service to make the audio. |
+| 3. Screenshots | `capture-screens.mjs` | Takes the real website screenshots used in the litigant and "try it" scenes. |
+| 4. Animation | `anim.html` | Draws every frame on a canvas: the stick figures, courthouse, score dial, cause-list board, re-plan button, bar charts, judge with gavel. Animations land on the exact word being spoken; captions highlight the current word. Soft music and pop/whoosh/thud sounds are made in code too. |
+| 5. Recording | `record.mjs` | Opens `anim.html` in Chrome, plays the voice, music and effects, and records it all to MP4. `node record.mjs <folder> stills` makes check frames first. |
 
-To change a sentence: edit `script.json`, re-make the WAV files and `durations.json`, then run
-`node record.mjs <folder> stills` (check frames) and `node record.mjs <folder> video`.
-(These scripts need `puppeteer-core` and Google Chrome; they live outside the website code.)
+To change a sentence: edit `script.json`, run `python tts.py`, check with `stills`, then record
+with `video`. (The scripts need Python with `edge-tts`, Node with `puppeteer-core`, and Google
+Chrome; they live outside the website code.)
 
-**Honesty:** every number in the video is the live engine's (3.9 h → 0.5 h on the 45-case day),
-the "Simulated demo data" badge is on every scene, and the last line says all cases are simulated
-and the judge always decides.
+**Honesty:** the numbers in the video are the engine's real numbers (score 80 for Sushila;
+3.9 h → 0.5 h and 16 → 0 on the 45-case day). Data scenes carry a "Simulated data" badge, and
+the video ends with "All cases here are simulated… the judge always decides".
+
+`v1-slideshow/` holds the first version (narrated screenshots), kept for reference.
