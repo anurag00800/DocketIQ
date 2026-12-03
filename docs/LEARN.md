@@ -450,19 +450,20 @@ absent.
 | ⭐ Skill-matched hearings | **50%** | **100%** |
 | Idle courtroom minutes before noon | 25 | **0** |
 | Minutes running past 4:30 PM | 130 (6 hearings) | **0** |
-| Cases rolled to another day | 5 | 11 |
+| Cases rolled to another day | 5 | 10 |
 | Urgent cases rolled to another day | 0 | **0** |
 | *(Full day, before any disruption)* urgent wait · double-bookings · skill | *3.57 h · 10 · 48.8%* | *0.17 h · 0 · 100%* |
 
 **On the slides (rounded): urgent wait 3.9 h → 0.5 h · double-bookings 16 → 0 · skill match
 50% → 100%.** An automatic test fails if these numbers ever change.
 
-**Why does DocketIQ roll MORE cases forward (11 vs 5)?** Because it **refuses to overbook**.
+**Why does DocketIQ roll MORE cases forward (10 vs 5)?** Because it **refuses to overbook**.
 The manual list "fits" more cases only by double-booking lawyers and running past closing
 time. In real life those cases get adjourned anyway, but nobody knows in advance.
 
 **Wait by group (minutes from 10:30 to the hearing, manual → DocketIQ):**
-SC/ST 162 → 132 · BPL 196 → 143 · Women 133 → 115 · Children 265 → 62 · Everyone else 156 → 185.
+SC/ST 162 → 142 · BPL 196 → 143 · Women 133 → 112 · Children 265 → 62 · Everyone else 156 → 192.
+*(Only 2–3 hearings involve children, so treat that number as an example, not a statistic.)*
 The vulnerable groups wait less. "Everyone else" waits a bit longer, because urgent and
 vulnerable cases now go first. That is the point of triage, and it's fair to say so if a judge
 asks.

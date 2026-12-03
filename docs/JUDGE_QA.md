@@ -55,7 +55,7 @@ few records don't swing it. In the demo it learns from 300 simulated past hearin
 hearing marked "held"; real eCourts data would replace the simulated history with the same method.
 *(10.1)*
 
-**8. Your scheduler rolls over 11 cases and the manual list only 5. Isn't that worse?**
+**8. Your scheduler rolls over 10 cases and the manual list only 5. Isn't that worse?**
 No. The manual list "fits" more cases only by double-booking advocates 16 times and running 130
 minutes past closing, so in reality those hearings get adjourned anyway, just without warning.
 DocketIQ refuses to overbook, rolls over only low-priority cases, and no urgent case is rolled over.
@@ -113,9 +113,9 @@ steps.
 
 **17. Doesn't prioritising some groups make the system unfair to others?**
 It's deliberate and visible: SC/ST, BPL and vulnerable litigants get small, written bonuses because
-the problem statement identifies access gaps for them. On our pitch day their wait drops (children
-265 → 62 minutes), and "everyone else" waits a little longer (156 → 185 minutes). We show that
-openly on Insights instead of hiding it. *(8.6)*
+the problem statement identifies access gaps for them. On our pitch day their average wait drops (BPL
+196 → 143 minutes, SC/ST 162 → 142), and "everyone else" waits a little longer (156 → 192
+minutes). We show that openly on Insights instead of hiding it. *(8.6)*
 
 **18. Is this AI deciding court cases?**
 No. DocketIQ never decides a case or bail. It only orders and schedules hearings, and every
