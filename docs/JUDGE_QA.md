@@ -168,7 +168,7 @@ manual lists can't check at all.
 **25. What's built and what's only planned?**
 Built and live: intake with detection, triage with BNSS 479, the clash-free scheduler, one-click
 re-planning with a log, overrides, duration prediction, metrics and fairness, aid tracking, CSV,
-the Odia/English litigant view, Live mode with roles and realtime, offline mode, and 75 automated
+the Odia/English litigant view, Live mode with roles and realtime, offline mode, and 77 automated
 tests. Planned: real SMS (needs DLT registration) and OTP, learning from real eCourts data, an
 overnight optimiser, Odia-script intake, and a DLSA pilot.
 

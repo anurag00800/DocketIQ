@@ -83,7 +83,7 @@ Then open the live site and press **Start the 90-second demo**.
 > - advocate double-bookings: **16 → 0**
 > - hearings with a skill-matched advocate: **50% → 100%**
 >
-> These numbers come from our engine, which has **75 automated tests**, and a test fails if they
+> These numbers come from our engine, which has **77 automated tests**, and a test fails if they
 > ever change. It's a live website: it works offline, and it syncs across devices on a real
 > database with role-based security."
 

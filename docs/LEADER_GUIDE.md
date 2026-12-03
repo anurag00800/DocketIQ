@@ -27,7 +27,7 @@ need to know coding to understand any of it.
 - [ ] **Open the live site once on every laptop and phone**, with internet, so it works offline.
 - [ ] **Sign in as registrar** on the presenter laptop (Sign in → Password).
 - [ ] **Check the Brave bookmarks bar**: the DocketIQ folder with 7 links.
-- [ ] **Install VS Code**, open the project, and run `npm test` once (75 green ticks).
+- [ ] **Install VS Code**, open the project, and run `npm test` once (77 green ticks).
 - [ ] **Screen-record a 60–90-second backup demo** (Win + Alt + R).
 - [ ] **Each teammate fills in their contribution line** (Round 1 Q&A, question 21).
 - [ ] **Practise the 2-minute pitch** with the speaker, twice, with a timer.
@@ -76,7 +76,7 @@ need to know coding to understand any of it.
 8. **Proof (45 simulated cases, Bhubaneswar):** urgent wait **3.9 h → 0.5 h**, double-bookings
    **16 → 0**, skill match **50% → 100%**.
 9. **Built:** a live website (**docket-iq-psi.vercel.app**) that works offline and syncs live on
-   a real database, with **75 automatic tests**.
+   a real database, with **77 automatic tests**.
 10. **Honest:** all data is simulated; SMS is a preview; next step is a pilot with one DLSA.
 
 ---
@@ -183,9 +183,19 @@ Live site: **docket-iq-psi.vercel.app**. There are 7 pages.
   board re-plans itself ("16 re-timed · 0 clashes").
 - **Register a case**: goes to the Register page.
 - **Start the 90-second demo**: opens the cause list with the guided tour.
+- **Sign in** (top right): jumps down to the **"Who are you?"** cards.
+- **"Who are you?"**: one card per user, so nobody types a special address.
+
+| Card | Button | What happens |
+|---|---|---|
+| **Judge or visitor** | Judge login (one click) | Opens the login page with the gold one-click button first. Read-only. |
+| **Legal-aid desk (DLSA)** | Desk sign-in | Opens "Legal-aid desk sign-in" with the email + password form. |
+| **Court registrar** | Registrar sign-in | Opens "Registrar sign-in" with the email + password form. |
+| **Litigant or family** | Find my hearing | Type the case number (e.g. DLSA/KHD/26/1418), then the last 4 digits of the phone (demo: **5249**). |
+
 - **3 numbers:** 72.6% undertrials (NCRB) · 11,448 in custody 5+ years (India Justice Report
   2025) · 3.9 h → 0.5 h (our engine).
-- Then: the 5 steps, the results, the team, and a footer saying all cases are simulated.
+- Then: the "Who are you?" cards, the 5 steps, the results, the team, and a footer saying all cases are simulated.
 - **About / Code** (top right): the About page and GitHub.
 
 ## D3. Register `/app/register` (the legal-aid desk)
@@ -240,6 +250,10 @@ Live site: **docket-iq-psi.vercel.app**. There are 7 pages.
 - It says clearly: "Simulated demo data · not a court record."
 
 ## D7. Login `/login` and About `/about`
+- **The heading changes with the card you came from:** "Judge login", "Legal-aid desk sign-in" or
+  "Registrar sign-in". On the desk and registrar pages, the judge button moves to a small link
+  at the bottom ("Just looking?").
+- **← Home** and **Open the cause list (Demo mode, no login)** links are at the bottom.
 - **Password**: for desk and registrar accounts (created by the administrator).
 - **Email link**: a sign-in link sent by email (limited to a few per hour on the free plan).
 - **Judge login**: one click, read-only (viewer).
@@ -276,7 +290,7 @@ Live site: **docket-iq-psi.vercel.app**. There are 7 pages.
 | **30 minutes** | Gap for walking between buildings | Our assumption |
 | **8 per day, 30 days** | Rolled-over cases: at most 8 per working day, at most 30 working days ahead | Our design |
 | **3 rooms, 5 advocates** | Per court in the simulation | Our assumption |
-| **75** | Automatic tests | Our code |
+| **77** | Automatic tests | Our code |
 | **≈ 0.07 ms / ≈ 3 ms** | Time to plan a day / the whole pitch scenario | Measured on our laptop |
 | **≈ 0.5 s** | Time to switch to offline mode when the database drops | Measured |
 | **300** | Simulated past hearings the duration model starts with | Our simulation |
@@ -354,7 +368,7 @@ and a test checks it. Make sure every slide uses the **new** numbers.
 | **Simulation** | Pretend but realistic data, made by code. |
 | **Supabase** | The online service giving us the PostgreSQL database, login and realtime. Region: Mumbai. |
 | **`sync_day`** | The one database function every change goes through. It checks the role and the version. |
-| **Test (automated)** | A small program that checks the code does what it should. We have 75. |
+| **Test (automated)** | A small program that checks the code does what it should. We have 77. |
 | **Triage** | Sorting by urgency, like a hospital emergency room. |
 | **TypeScript** | Our programming language: JavaScript plus type checking that catches mistakes early. |
 | **Vercel** | The company that hosts our website and redeploys it on every push. |

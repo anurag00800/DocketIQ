@@ -48,7 +48,7 @@ buffer. Whatever doesn't fit rolls to the next working day."
 the manual list + all measurements) takes about **3 ms**; 900 cases on one court ≈ **3.4 ms**
 (measured on our laptop).
 
-**Built with:** Next.js + React + TypeScript (website), a pure-TypeScript engine with **75
+**Built with:** Next.js + React + TypeScript (website), a pure-TypeScript engine with **77
 automated tests**, Supabase (PostgreSQL database with Row Level Security and Realtime),
 Vercel (hosting), a service worker (offline).
 
@@ -68,7 +68,7 @@ flowchart TB
     P["Landing · Register · Cause-list board · Insights · Litigant view"]
   end
   W -->|"calls"| E
-  subgraph E["🧠 Engine (pure TypeScript · 75 tests)"]
+  subgraph E["🧠 Engine (pure TypeScript · 77 tests)"]
     D["detect"] --> T["triage + BNSS 479"] --> S["greedy scheduler"] --> R["re-plan + change log"]
     M["duration model (P50/P90)"] --> S
     X["metrics (manual vs DocketIQ)"]
@@ -91,7 +91,7 @@ doesn't care which."
 
 > 🎤 **How to say it to a judge:**
 > "Four layers. Users talk to a Next.js website. The website calls a pure-TypeScript engine that
-> makes every decision and is covered by 75 tests. The engine saves through one small interface:
+> makes every decision and is covered by 77 tests. The engine saves through one small interface:
 > offline in the browser, or live in Supabase with database-level security. If the network
 > drops, it falls back to offline mode automatically."
 
@@ -243,7 +243,7 @@ You must be inside the `web` folder.
 | `npm run build` | Makes the final, fast version. If this works on your laptop, it will work on Vercel too. |
 
 > 🎤 **How to say it to a judge:** "Every time we push code to GitHub, an automatic check runs
-> all 75 tests and a full build. If anything fails, it's red on GitHub and it doesn't go live
+> all 77 tests and a full build. If anything fails, it's red on GitHub and it doesn't go live
 > unnoticed."
 
 ---
@@ -288,7 +288,7 @@ Each file is one job:
 | `simulate.ts` | Makes 45 realistic pretend cases, the same every time | A practice exam |
 | `duration.ts` | Learns how long hearings really take (Part 10) | A coach keeping score |
 | `csv.ts`, `aid.ts` | Spreadsheet import/export; was legal aid delivered? (Part 10) | The post office and the auditor |
-| `*.test.ts` | The automatic checks (75 in the whole project) | The safety inspector |
+| `*.test.ts` | The automatic checks (77 in the whole project) | The safety inspector |
 
 ---
 
@@ -493,7 +493,7 @@ things and pass button clicks to the brain. **They never calculate a number them
 
 | Web address | Who it's for | What it shows |
 |---|---|---|
-| `/` | Judges, visitors | Landing page: the problem in 3 numbers, the 5 steps, our results, the team |
+| `/` | Everyone | Landing page: the problem in 3 numbers, the **"Who are you?" sign-in cards** (judge, desk, registrar, litigant), the 5 steps, our results, the team |
 | `/app/register` | Legal-aid desk | Type the case in plain words → live score, reasons and the **real** slot |
 | `/app/list` | Court registry | The cause-list board: rooms × time, with all the demo buttons |
 | `/app/insights` | Everyone | Manual list vs DocketIQ on the same cases, plus fairness |
@@ -729,6 +729,16 @@ plan to every listener, and their board animates to the new slots, with moved he
 gold. The green **Live** dot means you're connected.
 
 ## 11.6 Login
+- **Everyone starts on the front page.** Its **"Who are you?"** section (also reached with the
+  **Sign in** button at the top) has one card per user:
+  - **Judge or visitor** → `/login?as=judge` (the one-click read-only button is first).
+  - **Legal-aid desk** → `/login?as=desk` and **Court registrar** → `/login?as=registrar` (the
+    page opens with the right heading and the password form).
+  - **Litigant or family** → type the case number in any form (`DLSA/KHD/26/1418`,
+    `dlsa khd 26 1418`…), press *Find my hearing*, then enter the last 4 digits of the phone.
+    The tidy-up is `web/src/lib/case-number.ts`, and 2 tests check it.
+  - The cards are in `web/src/components/sign-in-doors.tsx`. The `?as=` part of the address is read
+    by the login page (`login-form.tsx`) to choose the heading.
 - **Desk / registrar:** email + **password** (accounts are created by the administrator in the
   Supabase dashboard). The **email link** option also works, but the free email sender allows
   only **a few emails per hour**.

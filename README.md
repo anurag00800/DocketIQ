@@ -60,6 +60,13 @@ logged with a reason.
 
 > **Try it yourself:** open the [live demo](https://docket-iq-psi.vercel.app) and press
 > **Start the 90-second demo**. No login is needed, and it works offline after the first visit.
+>
+> **Signing in:** the front page has a **"Who are you?"** section with one card per user, so nobody
+> has to type a special address:
+> **Judge or visitor** (one-click read-only login) · **Legal-aid desk** and **Court registrar**
+> (email + password from the administrator) · **Litigant or family** (type the case number, then the
+> last 4 digits of the phone; demo case `DLSA/KHD/26/1418`, code `5249`). The **Sign in** button at
+> the top of the front page jumps to it.
 
 ## 🔄 How it works
 
@@ -145,7 +152,7 @@ by 40 minutes **and** an advocate was marked absent.
 | UI | **Tailwind CSS 4** + **shadcn/ui** + **lucide** icons | Clean, accessible, government-grade look |
 | Charts | **Recharts** | Manual vs DocketIQ and fairness charts |
 | Engine | Pure TypeScript in `web/src/lib/engine` | No screen code, so it can be tested on its own |
-| Tests | **Vitest** (75 tests) + GitHub Actions CI | Every scoring rule and scheduling guarantee is checked automatically |
+| Tests | **Vitest** (77 tests) + GitHub Actions CI | Every scoring rule and scheduling guarantee is checked automatically |
 | Motion | **Motion** (`motion/react`) | Re-plans you can see: hearings glide to their new slots; respects reduce-motion |
 | Storage | **Supabase** (PostgreSQL, Row Level Security, Realtime) in Live mode · `localStorage` in Demo mode | Shared live boards with database-enforced roles; offline fallback |
 | Offline | Service worker + web app manifest | Installable; reloads with no internet after one visit |
@@ -158,7 +165,7 @@ by 40 minutes **and** an advocate was marked absent.
 |---|:---:|
 | Working prototype (single-file HTML), [live on GitHub Pages](https://anurag00800.github.io/docketiq-prototype/) | ✅ Built |
 | Next.js + TypeScript project, automated tests, CI | ✅ Built |
-| Scheduling engine in TypeScript (triage, BNSS 479 incl. first-time-offender rule, scheduler, re-plan, metrics), covered by automated tests (75 in total) | ✅ Built |
+| Scheduling engine in TypeScript (triage, BNSS 479 incl. first-time-offender rule, scheduler, re-plan, metrics), covered by automated tests (77 in total) | ✅ Built |
 | Website: landing page, plain-words register with live triage, cause-list board (simulate, overrun, absent, outcomes, change log), insights, Odia litigant view | ✅ Built |
 | Hearing-duration prediction: P50 / P90 per case type, blended with the planning table (weight n ÷ (n+10)), learns from every held hearing | ✅ Built |
 | Judge / registrar overrides (Pin to top, Move) with required reason and audit log · aid-delivery tracking · 30-min travel gap between buildings · planned vs actual | ✅ Built |

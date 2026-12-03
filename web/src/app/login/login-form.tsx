@@ -2,8 +2,10 @@
 // login-form.tsx — sign in with email + password, a magic link (email), or one click as a judge (read-only).
 // Password accounts are created by the administrator in the Supabase dashboard, so signing in
 // sends no email (Supabase's free email sender only allows a few emails per hour).
+// The landing page's "Who are you?" cards link here with ?as=judge | desk | registrar,
+// so the page opens with the right heading and the right option first.
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, KeyRound, Mail, MailCheck } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -11,8 +13,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { liveConfigured, supabase, withTimeout } from "@/lib/data/live";
 
+type Door = "judge" | "desk" | "registrar" | null;
+
+const HEADINGS: Record<Exclude<Door, null>, { title: string; text: string }> = {
+  judge: { title: "Judge login", text: "One click, no account. You see the live cause list read-only, updating in real time." },
+  desk: { title: "Legal-aid desk sign-in", text: "Use the email and password the court administrator gave you. The desk can register new cases." },
+  registrar: { title: "Registrar sign-in", text: "Use the email and password the court administrator gave you. The registrar manages the whole day." },
+};
+
 export function LoginForm() {
   const router = useRouter();
+  const as = useSearchParams().get("as");
+  const door: Door = as === "judge" || as === "desk" || as === "registrar" ? as : null;
+  const staff = door === "desk" || door === "registrar";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [method, setMethod] = useState<"password" | "link">("password");
@@ -91,20 +104,25 @@ export function LoginForm() {
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 160, damping: 20 }}
         className="relative w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
         <Brand />
-        <h1 className="mt-6 text-2xl font-extrabold tracking-tight">Sign in to Live mode</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Live mode shares one cause list between every device, updating in real time.</p>
+        <h1 className="mt-6 text-2xl font-extrabold tracking-tight">{door ? HEADINGS[door].title : "Sign in to Live mode"}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{door ? HEADINGS[door].text : "Live mode shares one cause list between every device, updating in real time."}</p>
 
         {!liveConfigured ? (
           <p className="mt-6 rounded-2xl bg-secondary p-4 text-sm">Live mode is not set up on this build. The demo works fully in Demo mode.</p>
         ) : (
           <>
-            <Button onClick={judgeLogin} disabled={busy} className="diq-shine mt-6 h-12 w-full rounded-xl bg-gold text-base font-bold text-navy hover:bg-gold/90">
-              <Eye aria-hidden /> Judge login (read-only, one click)
-            </Button>
+            {!staff && (
+              <>
+                <Button onClick={judgeLogin} disabled={busy} className="diq-shine mt-6 h-12 w-full rounded-xl bg-gold text-base font-bold text-navy hover:bg-gold/90">
+                  <Eye aria-hidden /> Judge login (read-only, one click)
+                </Button>
 
-            <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" /> or, for the desk and registry <span className="h-px flex-1 bg-border" />
-            </div>
+                <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+                  <span className="h-px flex-1 bg-border" /> or, for the desk and registry <span className="h-px flex-1 bg-border" />
+                </div>
+              </>
+            )}
+            {staff && <div className="mt-6" />}
 
             <div className="relative mb-4 flex rounded-xl bg-secondary p-1 text-sm" role="group" aria-label="Sign-in method">
               {(["password", "link"] as const).map((m) => (
@@ -148,12 +166,19 @@ export function LoginForm() {
                 <p className="text-xs text-muted-foreground">No password. Your role (desk or registrar) is set by the court administrator; everyone else is read-only.</p>
               </form>
             )}
+
+            {staff && (
+              <button type="button" onClick={judgeLogin} disabled={busy} className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-gold-ink underline-offset-4 hover:underline">
+                <Eye className="size-4" aria-hidden /> Just looking? Judge login (read-only, one click)
+              </button>
+            )}
           </>
         )}
         {error && <p className="mt-4 rounded-xl bg-hi-soft p-3 text-sm text-hi">{error}</p>}
-        <button type="button" onClick={() => router.push("/app/list")} className="mt-6 text-sm font-semibold text-navy underline-offset-4 hover:underline">
-          ← Back to the cause list
-        </button>
+        <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-navy">
+          <button type="button" onClick={() => router.push("/")} className="underline-offset-4 hover:underline">← Home</button>
+          <button type="button" onClick={() => router.push("/app/list")} className="underline-offset-4 hover:underline">Open the cause list (Demo mode, no login)</button>
+        </div>
       </motion.div>
     </div>
   );
