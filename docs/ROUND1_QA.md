@@ -60,7 +60,7 @@ words matched.
 ### 8. Did you use AI tools to build it?
 
 **"Yes, we used an AI coding assistant to help write code, like most developers today."** But we
-designed the rules, checked every number, and 75 automatic tests prove the engine does what we
+designed the rules, checked every number, and 77 automatic tests prove the engine does what we
 say. We understand what every part does and why.
 
 ### 9. What language is it written in?
@@ -80,7 +80,7 @@ projectors, and phones can "Add to Home screen".
 
 ### 12. How do you know it works correctly?
 
-**"75 automatic tests run every time we change the code."** For example: a lawyer is never in two
+**"77 automatic tests run every time we change the code."** For example: a lawyer is never in two
 rooms at once, no hearing crosses lunch, and our pitch numbers never change by accident.
 
 ---
@@ -176,7 +176,7 @@ simply".
 ### 25. Why should your team be selected over the other 29 teams?
 
 **"Because DocketIQ isn't slides, it's a working, live, tested product."** Every number we show is
-calculated and checked by 75 automatic tests, and we're honest about what's simulated. It solves
+calculated and checked by 77 automatic tests, and we're honest about what's simulated. It solves
 every part of the problem statement: triage, legal-aid matching, duration prediction, and
 tracking whether aid was delivered.
 
@@ -207,6 +207,13 @@ authority."** Real SMS in India needs DLT registration, so today it's a preview.
 ### 30. What is your team's biggest strength?
 
 **"We built something that works end to end, and we can explain every number."**
+
+### 31. How does someone log in?
+
+**"From the front page. There's a 'Who are you?' section with one card per user."** A judge gets
+a one-click read-only login. The legal-aid desk and the registrar sign in with the email and
+password the court gives them. A litigant just types their case number and the last 4 digits of
+their phone. And the demo needs no login at all.
 
 ---
 

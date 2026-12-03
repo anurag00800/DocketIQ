@@ -52,7 +52,7 @@
 > - lawyers booked in two places at once: **16 → zero**
 > - cases given a lawyer with the right skill: **50% → 100%**
 >
-> These numbers are calculated by our software, and **75 automatic tests** check them."
+> These numbers are calculated by our software, and **77 automatic tests** check them."
 
 ## 5. Close (10 seconds)
 

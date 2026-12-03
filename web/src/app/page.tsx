@@ -3,9 +3,10 @@
 // is built (same fixed seed as the demo), so they can never drift from what the demo shows.
 
 import Link from "next/link";
-import { ArrowRight, BarChart3, CalendarClock, ClipboardPen, Code2, Gauge, RefreshCcw, ShieldCheck } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarClock, ClipboardPen, Code2, Gauge, LogIn, RefreshCcw, ShieldCheck } from "lucide-react";
 import { Brand, SiteFooter } from "@/components/brand";
 import { HeroBoard } from "@/components/hero-board";
+import { SignInDoors } from "@/components/sign-in-doors";
 import type { HeroBlock } from "@/components/hero-board";
 import { CountUp, GrowBar, Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { TypingDemo } from "@/components/typing-demo";
@@ -117,7 +118,10 @@ export default function Landing() {
             <a href="https://github.com/anurag00800/DocketIQ" className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-white/70 transition-colors hover:text-white sm:flex">
               <Code2 className="size-4" aria-hidden /> Code
             </a>
-            <Link href="/app/list" className="rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15">
+            <a href="#sign-in" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 whitespace-nowrap sm:px-3 text-sm font-semibold text-white/85 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white">
+              <LogIn className="size-4" aria-hidden /> Sign in
+            </a>
+            <Link href="/app/list" className="shrink-0 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold whitespace-nowrap sm:px-4 text-white ring-1 ring-white/15 transition hover:bg-white/15">
               Open the demo
             </Link>
           </div>
@@ -183,8 +187,11 @@ export default function Landing() {
           </Stagger>
         </section>
 
+        {/* ---------- Sign-in doors: judge, desk, registrar, litigant ---------- */}
+        <SignInDoors />
+
         {/* ---------- 5-step flow ---------- */}
-        <section className="mx-auto max-w-7xl px-4 pt-24 pb-16" aria-labelledby="flow">
+        <section className="mx-auto max-w-7xl px-4 pt-20 pb-16" aria-labelledby="flow">
           <Reveal className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-bold tracking-widest text-gold-ink uppercase">How it works</p>
             <h2 id="flow" className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">Five steps. One fair cause list.</h2>
