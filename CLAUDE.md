@@ -129,3 +129,11 @@ server) so clone/fetch/push work. Remove it with
   Registering first would change the 45-case set (Insights 3.1→0.6 instead of 3.9→0.5), so it comes after.
 - Presenter keys: R reset · S simulate · O overrun · A absent · I insights · L list · G register · ? help.
 - Offline: public/sw.js caches pages + /_next/static after one online visit; tested offline in headless Chrome.
+
+## Judge prep (Phase 6)
+- docs/LEARN.md is the study guide (cheat sheet, architecture diagram, 🎤 judge boxes, Part 13 engineering, Part 14 self-test).
+- docs/JUDGE_QA.md: 25 hard questions with honest answers. Keep both in sync with the engine's numbers
+  (current pitch day with travel gap: rolled over 5 → 10; fairness waits SC/ST 162→142, BPL 196→143,
+  women 133→112, children 265→62, everyone else 156→192 minutes).
+- Measured speed: plan ≈ 0.07 ms, pitch scenario + compare ≈ 3 ms, 900 cases ≈ 3.4 ms.
+- Known privacy gap: logged-in viewers can read the full day plan (names, phone numbers in day_states JSON).

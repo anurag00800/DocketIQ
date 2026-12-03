@@ -47,6 +47,20 @@ courtrooms sit idle in the morning and are overloaded in the afternoon.
 court registry. **The presiding judge always decides the final list**, and every override is
 logged with a reason.
 
+<p align="center">
+  <a href="https://docket-iq-psi.vercel.app"><img src="docs/assets/screenshot-landing.png" alt="DocketIQ landing page: 'Justice shouldn't wait in the queue', with a live mini cause list re-planned by the engine" width="100%"></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshot-board.png" alt="Cause-list board: three courtrooms, hearings coloured by urgency, clash-free badge, after an overrun and an absent advocate"><br><sub><b>Cause-list board</b> after a 40-min overrun and an absent advocate: re-planned in one click, clash-free.</sub></td>
+    <td width="50%"><img src="docs/assets/screenshot-insights.png" alt="Insights: manual list vs DocketIQ, urgent wait 3.9 h to 0.5 h, double-bookings 16 to 0, skill match 50% to 100%"><br><sub><b>Insights:</b> the manual list vs DocketIQ on the same 45 cases, measured by the same code.</sub></td>
+  </tr>
+</table>
+
+> **Try it yourself:** open the [live demo](https://docket-iq-psi.vercel.app) and press
+> **Start the 90-second demo**. No login is needed, and it works offline after the first visit.
+
 ## 🔄 How it works
 
 ```mermaid
@@ -94,7 +108,7 @@ a reason, so a registrar or judge can see exactly why a case ranks where it does
 3. Prefer an advocate whose **skill matches** the case (criminal, family, civil, labour), then the
    least-loaded one.
 4. Cases that don't fit **roll over** to the next working days (Sundays skipped), 8 per day,
-   lowest urgency first.
+   most urgent first.
 
 A simple, explainable **greedy algorithm**: every decision can be read back in plain English.
 </details>
@@ -131,9 +145,10 @@ by 40 minutes **and** an advocate was marked absent.
 | UI | **Tailwind CSS 4** + **shadcn/ui** + **lucide** icons | Clean, accessible, government-grade look |
 | Charts | **Recharts** | Manual vs DocketIQ and fairness charts |
 | Engine | Pure TypeScript in `web/src/lib/engine` | No screen code, so it can be tested on its own |
-| Tests | **Vitest** (70 tests) | Every scoring rule and scheduling guarantee is checked automatically |
+| Tests | **Vitest** (75 tests) + GitHub Actions CI | Every scoring rule and scheduling guarantee is checked automatically |
 | Motion | **Motion** (`motion/react`) | Re-plans you can see: hearings glide to their new slots; respects reduce-motion |
-| Storage | `localStorage` demo mode (offline) → **Supabase** (planned) | Venue Wi-Fi can't break the demo |
+| Storage | **Supabase** (PostgreSQL, Row Level Security, Realtime) in Live mode · `localStorage` in Demo mode | Shared live boards with database-enforced roles; offline fallback |
+| Offline | Service worker + web app manifest | Installable; reloads with no internet after one visit |
 | Hosting | **Vercel** | Redeploys on every push to `main` |
 | Fonts | Inter + Noto Sans Oriya | Full Odia support |
 
@@ -143,14 +158,18 @@ by 40 minutes **and** an advocate was marked absent.
 |---|:---:|
 | Working prototype (single-file HTML), [live on GitHub Pages](https://anurag00800.github.io/docketiq-prototype/) | ✅ Built |
 | Next.js + TypeScript project, automated tests, CI | ✅ Built |
-| Scheduling engine in TypeScript (triage, BNSS 479 incl. first-time-offender rule, scheduler, re-plan, metrics) with 50 automated tests | ✅ Built |
+| Scheduling engine in TypeScript (triage, BNSS 479 incl. first-time-offender rule, scheduler, re-plan, metrics), covered by automated tests (75 in total) | ✅ Built |
 | Website: landing page, plain-words register with live triage, cause-list board (simulate, overrun, absent, outcomes, change log), insights, Odia litigant view | ✅ Built |
 | Hearing-duration prediction: P50 / P90 per case type, blended with the planning table (weight n ÷ (n+10)), learns from every held hearing | ✅ Built |
 | Judge / registrar overrides (Pin to top, Move) with required reason and audit log · aid-delivery tracking · 30-min travel gap between buildings · planned vs actual | ✅ Built |
 | CSV export of the cause list; CSV import with sample file, column guide and row-by-row errors | ✅ Built |
-| Supabase Live mode: magic-link login, desk / registrar / viewer roles enforced by Row Level Security, one-click judge login, realtime updates on every board, automatic offline fallback, litigant lookup by case ID + last 4 phone digits | ✅ Built |
+| Supabase Live mode: password and email-link login, desk / registrar / viewer roles enforced by Row Level Security, one-click judge login, realtime updates on every board, automatic offline fallback, litigant lookup by case ID + last 4 phone digits | ✅ Built |
 | Installable offline-ready web app (service worker), guided 90-second demo, presenter shortcuts, About page with architecture · Lighthouse: mobile 90 / 100 / 100 / 100, desktop 100 across the board | ✅ Built |
+| Study guide ([LEARN.md](docs/LEARN.md)) and 25 judge questions with honest answers ([JUDGE_QA.md](docs/JUDGE_QA.md)) | ✅ Built |
 | Real SMS (needs DLT registration in India), OTP for litigant lookup | 🔜 Future |
+| Hearing times learned from real eCourts / CIS data (today: simulated history, same method) | 🔜 Future |
+| Overnight optimiser (ILP / OR-Tools) for the next day's list; greedy kept for live re-plans | 🔜 Future |
+| Odia-script intake, each account linked to its own court, pilot with one DLSA | 🔜 Future |
 
 ## 🚀 Run it locally
 
@@ -178,14 +197,23 @@ directly in any browser; it needs no installation.
 DocketIQ/
 ├── index.html            ← original prototype (kept unchanged as the backup demo)
 ├── docs/
-│   ├── LEARN.md          ← beginner-friendly guide to how everything works
+│   ├── LEARN.md          ← study guide: how everything works, in plain English
+│   ├── JUDGE_QA.md       ← 25 hard questions with honest answers
 │   └── assets/           ← images used in this README
+├── supabase/             ← database schema, Row Level Security, functions, seed data
 └── web/                  ← the new Next.js app
+    ├── public/sw.js      ← service worker (offline support)
     └── src/
         ├── app/          ← pages (each folder is a web address)
         ├── components/   ← reusable UI pieces
-        └── lib/engine/   ← triage + scheduling engine (pure TypeScript)
+        ├── lib/engine/   ← triage + scheduling engine (pure TypeScript, tested)
+        └── lib/data/     ← data layer: Demo mode (localStorage) and Live mode (Supabase)
 ```
+
+**How fast?** The scheduler plans a day's list in about 0.07 ms; the full pitch scenario (three
+plans, the manual list and every measurement) takes about 3 ms, measured on a laptop. It's a
+greedy heuristic, chosen for speed and explainability. It isn't guaranteed optimal; see
+[JUDGE_QA.md](docs/JUDGE_QA.md) Q2.
 
 ## 👥 Team DOCKET_IQ
 

@@ -1,7 +1,99 @@
-# LEARN.md: Coding from zero, for DocketIQ
+# LEARN.md: The DocketIQ study guide (coding from zero)
 
 Hi Anurag. This file is for you. You don't need to know anything before reading it.
-Read it slowly, one part at a time. Each phase will add a new part.
+By the end, you can explain every part of DocketIQ to a judge in your own words.
+
+## How to use this guide (the night before the final)
+
+| Time | Read | Why |
+|---|---|---|
+| 10 min | **The 1-page cheat sheet** (just below) | The answers you'll need most often |
+| 20 min | Parts 1–7 | What code, websites and our tools are |
+| 40 min | **Part 8 (the engine)** | Judges ask the most about this |
+| 20 min | Parts 9–12 | Screens, duration prediction, the database, offline mode |
+| 20 min | **Part 13 (thinking like an engineer)** | Speed, greedy vs optimal, edge cases, limits |
+| 30 min | [JUDGE_QA.md](JUDGE_QA.md) | The 25 hardest questions, with honest answers |
+
+Every part ends with a **🎤 How to say it to a judge** box. If you only have 15 minutes, read
+the cheat sheet and every 🎤 box.
+
+---
+
+## ⭐ The 1-page cheat sheet
+
+**What is DocketIQ?** A decision-support tool for the legal-aid desk (DLSA) and the court
+registry in Odisha's district courts. It scores how urgent each legal-aid case is, builds a
+cause list without clashes, and re-plans in one click when things go wrong. **The judge always
+decides.**
+
+**The 5 steps:** Register (plain words) → Triage (0–100 score with reasons) → Schedule (rooms ×
+advocates, no clashes) → Re-plan (overrun / absent advocate, logged) → Track (Odia SMS preview,
+litigant view, outcomes, fairness).
+
+**The 3 slide numbers** (Bhubaneswar, 45 simulated cases, seed 2026, after a 40-minute overrun
+and the busiest advocate absent):
+
+| | Manual list | DocketIQ |
+|---|---|---|
+| Urgent-case wait | **3.9 h** | **0.5 h** |
+| Advocate double-bookings | **16** | **0** |
+| Skill-matched hearings | **50%** | **100%** |
+| *Extra:* travel conflicts · idle morning minutes · minutes past 4:30 | *19 · 25 · 130* | *0 · 0 · 0* |
+
+**The algorithm in one breath:** "Urgent cases choose first. Each gets the earliest slot where a
+free courtroom and a free, skill-matched advocate meet, with no lunch overlap and a 5-minute
+buffer. Whatever doesn't fit rolls to the next working day."
+
+**Speed:** about **0.07 milliseconds** to plan a day's list; the full pitch scenario (3 plans +
+the manual list + all measurements) takes about **3 ms**; 900 cases on one court ≈ **3.4 ms**
+(measured on our laptop).
+
+**Built with:** Next.js + React + TypeScript (website), a pure-TypeScript engine with **75
+automated tests**, Supabase (PostgreSQL database with Row Level Security and Realtime),
+Vercel (hosting), a service worker (offline).
+
+**Honesty:** every case is simulated. SMS is a preview (real SMS in India needs DLT
+registration). Hearing times are estimates until real data teaches the model.
+
+**Live link:** https://docket-iq-psi.vercel.app · **Code:** https://github.com/anurag00800/DocketIQ
+
+---
+
+## 🗺️ The architecture diagram (the whole system on one page)
+
+```mermaid
+flowchart TB
+  U["👥 Users<br/>legal-aid desk · registry · judge · litigant (phone)"] --> W
+  subgraph W["🪟 Website (Next.js · React · TypeScript) on Vercel"]
+    P["Landing · Register · Cause-list board · Insights · Litigant view"]
+  end
+  W -->|"calls"| E
+  subgraph E["🧠 Engine (pure TypeScript · 75 tests)"]
+    D["detect"] --> T["triage + BNSS 479"] --> S["greedy scheduler"] --> R["re-plan + change log"]
+    M["duration model (P50/P90)"] --> S
+    X["metrics (manual vs DocketIQ)"]
+  end
+  E -->|"read / save through one interface (DataStore)"| L
+  subgraph L["🗄️ Data layer"]
+    DM["Demo mode<br/>localStorage in the browser<br/>works with no internet"]
+    LM["Live mode<br/>Supabase · PostgreSQL<br/>Row Level Security · Realtime"]
+  end
+  LM -. "network fails → automatic fallback in ~0.5 s" .-> DM
+  SW["📦 Service worker<br/>keeps the pages for offline use"] -.-> W
+```
+
+*(GitHub draws this as a picture. The same diagram is on the website's `/about` page.)*
+
+If you have to draw it on a whiteboard, draw **4 boxes stacked top to bottom**:
+**Users → Website → Engine → Data (Demo | Live)**. Then say: "The website only shows things. The
+engine makes every decision. The data layer can be the browser or the cloud, and the engine
+doesn't care which."
+
+> 🎤 **How to say it to a judge:**
+> "Four layers. Users talk to a Next.js website. The website calls a pure-TypeScript engine that
+> makes every decision and is covered by 75 tests. The engine saves through one small interface:
+> offline in the browser, or live in Supabase with database-level security. If the network
+> drops, it falls back to offline mode automatically."
 
 ---
 
@@ -42,6 +134,9 @@ to anyone who asks.
 
 👉 Our job: write those files, then put them on a computer that is always on.
 
+> 🎤 **How to say it to a judge:** "DocketIQ is a web app, so the court needs no installation:
+> any laptop or phone with a browser can open it, and it can also be installed like an app."
+
 ---
 
 ## Part 3: Our tools, one by one
@@ -61,8 +156,14 @@ Think of building DocketIQ like **building a small office building**.
 | **shadcn/ui** | Ready-made nice buttons, boxes and pop-ups. | **Ready-made furniture** from a good shop. |
 | **Vitest** | Runs automatic checks on our code. | A **safety inspector** who checks every room before opening day. |
 | **Vercel** | A computer that is always on and shows our website to the world. | The **land** where the building stands, with a public address. |
-| **Supabase** | An online cupboard to store data (maybe later). | A **shared filing cabinet** that many offices can open. |
+| **Supabase** | An online database (organised tables) with login and live updates. | A **shared filing cabinet** that many offices can open. |
 | **localStorage** | A small storage box inside each browser. | A **drawer in your own desk**. Works even with no internet. |
+| **Motion** | Makes things on the screen move smoothly. | **Signs that light up** to show where things went. |
+| **Service worker** | A helper that saves our pages on the device. | A **photocopy of the building's map** you keep in your pocket for when the internet is down. |
+
+> 🎤 **How to say it to a judge:** "We used a mainstream, free stack: Next.js and TypeScript for
+> the website, Supabase for the database, Vercel for hosting. All of it is widely used, so a
+> government IT team could maintain it."
 
 ---
 
@@ -85,8 +186,8 @@ Imagine a **court office** with three people.
                  │  "Please save this."
                  ▼
    🗄️ THE DATA LAYER (the filing cabinet)
-      Today: a drawer in the browser (localStorage).
-      Later: an online cabinet (Supabase).
+      Demo mode: a drawer in the browser (localStorage).
+      Live mode: an online cabinet (Supabase).
 ```
 
 Why split it like this?
@@ -110,14 +211,22 @@ A folder is like a cupboard. Here is what's inside ours:
 docketiq-prototype/            ← the whole project
 ├─ index.html                  ← our OLD demo. We never touch it. It's the backup.
 ├─ CLAUDE.md                   ← notes about the project (the briefing)
+├─ README.md                   ← the front page on GitHub
 ├─ docs/
-│  └─ LEARN.md                 ← this file you are reading
+│  ├─ LEARN.md                 ← this file you are reading
+│  └─ JUDGE_QA.md              ← 25 hard judge questions with honest answers
+├─ supabase/                   ← the database: tables, security rules, sample data
 └─ web/                        ← the NEW website lives here
    ├─ src/app/                 ← the pages (each folder = one web page)
    ├─ src/components/          ← the LEGO bricks (buttons, cards…)
-   ├─ src/lib/                 ← the brain (engine) and filing cabinet (data layer)
+   ├─ src/lib/engine/          ← the brain (engine) + its tests
+   ├─ src/lib/data/            ← the filing cabinet (Demo mode and Live mode)
+   ├─ public/sw.js             ← the service worker (offline support)
    └─ package.json             ← the shopping list of tools we bought from npm
 ```
+
+> 🎤 **How to say it to a judge:** "The engine is in its own folder with no screen code in it,
+> so it can be tested alone and reused, for example inside a government system."
 
 ---
 
@@ -133,6 +242,10 @@ You must be inside the `web` folder.
 | `npm test` | The safety inspector checks everything. Green = good. Red = something is wrong. |
 | `npm run build` | Makes the final, fast version. If this works on your laptop, it will work on Vercel too. |
 
+> 🎤 **How to say it to a judge:** "Every time we push code to GitHub, an automatic check runs
+> all 75 tests and a full build. If anything fails, it's red on GitHub and it doesn't go live
+> unnoticed."
+
 ---
 
 ## Part 7: Tiny dictionary
@@ -145,6 +258,11 @@ You must be inside the `web` folder.
 - **Deploy**: put the website on the internet.
 - **Function**: one small recipe inside the code, with a name, like `triage` (give a score).
 - **Test**: a small check, like "a lawyer is never in two courtrooms at the same time".
+- **Algorithm**: a recipe for solving a problem step by step (our scheduler is one).
+- **Heuristic**: a smart rule of thumb that gives a good answer fast, but doesn't promise the
+  perfect one. "Greedy" is a heuristic.
+- **Database**: organised tables on a computer that is always on (ours is Supabase).
+- **API / RPC**: a way for the website to ask the database to do something (e.g. `sync_day`).
 
 ---
 
@@ -168,7 +286,9 @@ Each file is one job:
 | `manual.ts` | Copies how lists are made by hand today | The "before" photo |
 | `metrics.ts` | Measures both lists with the same ruler | A scorekeeper |
 | `simulate.ts` | Makes 45 realistic pretend cases, the same every time | A practice exam |
-| `*.test.ts` | 50 automatic checks | The safety inspector |
+| `duration.ts` | Learns how long hearings really take (Part 10) | A coach keeping score |
+| `csv.ts`, `aid.ts` | Spreadsheet import/export; was legal aid delivered? (Part 10) | The post office and the auditor |
+| `*.test.ts` | The automatic checks (75 in the whole project) | The safety inspector |
 
 ---
 
@@ -310,6 +430,11 @@ Then both lists are measured with the **same ruler** (`metrics.ts`):
 | Rolled over | Cases moved to a later day |
 | Wait by group | Average wait for SC/ST, BPL, women, children, everyone else |
 
+> 🎤 **How to say it to a judge:** "Our 'manual' baseline is a model of how lists are made today:
+> filing order, fixed 20-minute slots, rooms in turn, advocates in rotation with no clash check.
+> Both lists get the same 45 cases and the same measuring code, so the comparison is fair. It's a
+> model, not real court data, and we say so."
+
 ---
 
 ## 8.6 Our numbers (write these down for the pitch!)
@@ -325,19 +450,20 @@ absent.
 | ⭐ Skill-matched hearings | **50%** | **100%** |
 | Idle courtroom minutes before noon | 25 | **0** |
 | Minutes running past 4:30 PM | 130 (6 hearings) | **0** |
-| Cases rolled to another day | 5 | 11 |
+| Cases rolled to another day | 5 | 10 |
 | Urgent cases rolled to another day | 0 | **0** |
 | *(Full day, before any disruption)* urgent wait · double-bookings · skill | *3.57 h · 10 · 48.8%* | *0.17 h · 0 · 100%* |
 
 **On the slides (rounded): urgent wait 3.9 h → 0.5 h · double-bookings 16 → 0 · skill match
 50% → 100%.** An automatic test fails if these numbers ever change.
 
-**Why does DocketIQ roll MORE cases forward (11 vs 5)?** Because it **refuses to overbook**.
+**Why does DocketIQ roll MORE cases forward (10 vs 5)?** Because it **refuses to overbook**.
 The manual list "fits" more cases only by double-booking lawyers and running past closing
 time. In real life those cases get adjourned anyway, but nobody knows in advance.
 
 **Wait by group (minutes from 10:30 to the hearing, manual → DocketIQ):**
-SC/ST 162 → 132 · BPL 196 → 143 · Women 133 → 115 · Children 265 → 62 · Everyone else 156 → 185.
+SC/ST 162 → 142 · BPL 196 → 143 · Women 133 → 112 · Children 265 → 62 · Everyone else 156 → 192.
+*(Only 2–3 hearings involve children, so treat that number as an example, not a statistic.)*
 The vulnerable groups wait less. "Everyone else" waits a bit longer, because urgent and
 vulnerable cases now go first. That is the point of triage, and it's fair to say so if a judge
 asks.
@@ -402,8 +528,8 @@ The board redraws; the moved hearings flash gold; a toast says what happened
 - `store.ts` defines a **DataStore**: a small "socket" with 3 holes: `load()`, `save()`, `clear()`.
 - Today the plug in that socket is **localStorage**: a small storage box inside each browser.
   It works with **no internet**, so venue Wi-Fi can't break the demo.
-- In Phase 4 (optional), a **Supabase** plug can go in the same socket. The engine and the
-  screens don't change at all.
+- In Phase 4 we added a second plug, **Supabase** (Live mode, Part 11), in the same socket. The
+  engine and the screens didn't change at all.
 - `demo.tsx` holds the current day in memory, saves it after every change, and offers one
   function per button.
 
@@ -498,6 +624,10 @@ Insights shows the counts at each step, the **average days to get an advocate**,
 adjourned**, overall and for SC/ST, BPL, women and children. Adjournment reasons are counted too.
 *(Registration dates of the simulated cases are simulated.)*
 
+> 🎤 **How to say it to a judge:** "The problem statement says nobody tracks whether aid was
+> delivered. We track every case from registration to advocate to hearing to outcome, and break
+> it down for SC/ST, BPL, women and children, so the DLSA can see who is falling behind."
+
 ## 10.4 Travel gap between buildings
 
 Court 1 and Court 2 are in the **Main block**; Court 3 is in the **Family Court building**. A lawyer
@@ -505,6 +635,11 @@ can't be in two buildings at once, so the scheduler keeps **at least 30 minutes*
 lawyer's hearings in different buildings.
 - Bhubaneswar pitch day: manual list **19 travel conflicts**, DocketIQ **0**.
 - This did **not** change our main slide numbers (3.9 → 0.5 h, 16 → 0, 50% → 100%).
+- *(Honest note: the building layout and the 30 minutes are our assumption, not an official map.)*
+
+> 🎤 **How to say it to a judge:** "Not double-booking isn't enough: an advocate also needs time
+> to walk between buildings. The scheduler widens their busy time by 30 minutes when the next
+> hearing is in another building."
 
 ## 10.5 CSV import and export
 
@@ -513,6 +648,10 @@ lawyer's hearings in different buildings.
   Only `name` is required; the case type is detected from the description if empty. Every bad
   row is explained (e.g. *"Row 4: unknown type "robbery""*) and nothing is saved until you
   press Import.
+
+> 🎤 **How to say it to a judge:** "Courts already keep lists in Excel, so CSV is the bridge:
+> bad rows are rejected with the row number and the reason, and nothing is saved until the
+> officer confirms."
 
 ## 10.6 Planned vs actual
 
@@ -590,10 +729,16 @@ plan to every listener, and their board animates to the new slots, with moved he
 gold. The green **Live** dot means you're connected.
 
 ## 11.6 Login
-- **Desk / registrar:** type your email, get a **magic link** (no password), click it.
+- **Desk / registrar:** email + **password** (accounts are created by the administrator in the
+  Supabase dashboard). The **email link** option also works, but the free email sender allows
+  only **a few emails per hour**.
 - **Judge login:** one click, read-only (an "anonymous" sign-in).
-- ⚠️ Supabase's free email sender allows only **a few emails per hour**. Sign in on each laptop
-  **before** the event; you stay signed in.
+- **Anyone else** who signs up with their own email becomes a **viewer** (read-only). Only emails
+  the administrator put in `role_invites` become desk or registrar.
+- **A visiting judge who wants to try everything** doesn't need to log in: Demo mode has every
+  feature, saved only on their device. To let them edit the *shared* board, create a registrar
+  account for them in advance.
+- Sign in on each presenter laptop **before** the event; you stay signed in.
 
 ## 11.7 Keys (and what must stay secret)
 - `NEXT_PUBLIC_SUPABASE_URL` and the **publishable/anon key** are meant to be public. They're in
@@ -644,6 +789,10 @@ after the comparison keeps the screen and the slides identical.
 If a read-only viewer presses Start demo, that device switches to Demo mode so every step works.
 The landing page's **"Start the 90-second demo"** button opens the tour directly.
 
+> 🎤 **How to say it to a judge:** "You can try it yourself right now: open the link, press
+> Start demo, and every step has a 'Do it for me' button. Nothing you click can break our
+> projector, because Demo mode saves only on your device."
+
 ## 12.3 Presenter shortcuts (press ? to see them)
 **R** reset · **S** simulate full day · **O** first hearing overran +40 · **A** busiest advocate
 absent · **I** Insights · **L** cause list · **G** Register · **Esc** close the tour.
@@ -658,6 +807,9 @@ absent · **I** Insights · **L** cause list · **G** Register · **Esc** close 
 - **Accessibility:** every text colour passes the contrast check; keyboard focus shows a gold
   outline; animations switch off when the device asks for reduced motion.
 
+> 🎤 **How to say it to a judge:** "We measured quality instead of guessing: Lighthouse gives 100
+> for accessibility, best practices and SEO, and it works on a projector, a laptop and a phone."
+
 ## 12.5 About page
 `/about`: the problem, our approach, an **architecture diagram**, built vs planned, data sources
 with links, and the team. Good to open if a judge asks "how does it all fit together?".
@@ -665,3 +817,156 @@ with links, and the team. Good to open if a judge asks "how does it all fit toge
 > 🎤 **Say to a judge:** "DocketIQ is an installable web app. After one visit it runs fully
 > offline; with internet it syncs live across devices through Supabase; if the network drops
 > mid-hearing it falls back to offline mode in under a second, so the courtroom never waits on Wi-Fi."
+
+---
+
+---
+
+# 🧑‍🔬 PART 13: THINKING LIKE AN ENGINEER (Phase 6)
+
+Judges from Operations Research and Computer Science will test whether you *understand* the
+engine, not just whether it works. This part gives you the words.
+
+## 13.1 How fast is it? ("time complexity")
+
+**Time complexity** means: *if the work gets bigger, how much slower does it get?*
+
+Our scheduler does this for every case:
+- try every room (R = 3) with every advocate (A = 5) → 15 pairs,
+- for each pair, look through the bookings already made to find a free time.
+
+So the work grows roughly like **cases × rooms × advocates × bookings so far**. Engineers write
+the worst case as **O(n² · R · A)** (say: "order n-squared times rooms times advocates"). Sorting
+the cases first adds **O(n log n)**, which is tiny next to that.
+
+What it means in real life (measured on our laptop with `performance.now()`):
+
+| Job | Time |
+|---|---|
+| Plan one court's morning list | **≈ 0.07 ms** |
+| Whole pitch scenario: 3 plans + manual list + all measurements | **≈ 3 ms** |
+| 900 cases on one court's 3 rooms (stress test) | **≈ 3.4 ms** |
+
+A blink of an eye is about 100 ms. So even a list 20 times bigger than ours re-plans **instantly**.
+
+> 🎤 **How to say it to a judge:** "Each case tries every room-advocate pair and scans existing
+> bookings, so it's roughly O(n² × rooms × advocates) in the worst case. In practice a day's list
+> plans in well under a millisecond, and 900 cases take about 3 milliseconds, so re-planning in
+> the middle of a hearing is instant."
+
+## 13.2 Greedy vs optimal (the question OR judges love)
+
+- **Greedy** (ours): urgent cases pick first; each takes the best slot left; we never go back.
+- **Optimal**: try to find *the best possible* list overall, using maths tools like **Integer
+  Linear Programming (ILP)** or **constraint programming** (e.g. Google OR-Tools).
+
+| | Greedy (ours) | Optimal solver |
+|---|---|---|
+| Speed | Milliseconds | Seconds to minutes; can blow up as cases grow (the problem is NP-hard) |
+| Explainable? | Yes: "it was the most urgent case, and this was the earliest free slot" | Hard: "the maths said so" |
+| Stable when re-planning? | Yes: only future hearings move, in priority order | May reshuffle many hearings for a tiny gain |
+| Best possible result? | **Not guaranteed** | Yes, for the goal you give it |
+
+**Where greedy can lose:** an early case can take a slot that would have suited a later case
+better. For example, a high-urgency case grabs the only family advocate's morning, and a
+slightly lower family case then has to roll over.
+
+**Honest status:** we have **not** measured our greedy list against an optimal solver yet. On our
+pitch day DocketIQ already gets the measures that matter to zero (0 double-bookings, 0 travel
+conflicts, 0 minutes past 4:30, no urgent case rolled over), and urgent cases wait about 0.5 h.
+
+**What we'd do next:** run an optimiser **overnight** for the next day's list (time doesn't matter
+then), and keep greedy for **live re-plans** during the day (speed and explainability matter
+then).
+
+> 🎤 **How to say it to a judge:** "We chose a greedy priority heuristic on purpose: it's
+> milliseconds, it's explainable in one sentence to a registrar, and re-plans only move future
+> hearings. It isn't guaranteed optimal. Court scheduling is NP-hard. A natural next step is an
+> ILP or OR-Tools model for the overnight list, keeping greedy for live re-plans. We haven't
+> benchmarked against an optimal solver yet."
+
+## 13.3 Edge cases we handle (and where in the code)
+
+| Situation | What happens | File |
+|---|---|---|
+| A hearing would cross lunch | Moved to start at 2:00 PM | `scheduler.ts` (`freeAt`) |
+| A hearing would end after 4:30 | Not booked today; rolls over | `scheduler.ts` |
+| No skill-matched advocate free | HIGH/MEDIUM case: nearest free advocate today (shown as no match). LOW case: waits for a later day | `scheduler.ts` |
+| Advocate already worked 330 min | Skipped for the rest of the day | `scheduler.ts` |
+| Advocate's next hearing is in another building | 30-minute travel gap | `scheduler.ts` |
+| Too many cases | 8 per working day, Sundays skipped, at most 30 working days ahead | `scheduler.ts` |
+| Overrun / absent advocate | Past and running hearings frozen; only the future is re-planned; logged | `replan.ts` |
+| Judge moves a hearing into lunch or a clash | Refused with a plain-English reason | `replan.ts` |
+| Offence punishable by death or life | BNSS 479 gives 0 points, with a written reason | `triage.ts` |
+| First-time offender | BNSS 479 at one-third, not half | `triage.ts` |
+| Score adds up to more than 100 | Capped at 100, with a line saying so | `triage.ts` |
+| Max sentence unknown | No BNSS 479 points (we never guess) | `triage.ts` |
+| Description matches no case type | Confidence "none"; the desk picks the type by hand | `detect.ts` |
+| Bad CSV row | Rejected with row number + reason; nothing saved until you confirm | `csv.ts` |
+| Two people save at once (Live) | Version check → "conflict", reload, nobody overwritten | `sync_day` (database) |
+| Internet drops (Live) | Falls back to Demo mode in ≈ 0.5 s | `demo.tsx` |
+
+## 13.4 Bad data ("garbage in, garbage out")
+
+- **Wrong type detected?** We show which words matched and a confidence label; the desk officer
+  can always change it.
+- **Missing numbers?** The rule that needs them simply doesn't fire, and no points are invented.
+- **Wrong numbers typed?** Every point is listed as a reason, so a wrong custody figure is easy to
+  spot on screen. Every change is logged.
+- **Hearing-time records that are odd?** P50/P90 use the middle and the 90th percentile, not the
+  average, so one 3-hour outlier barely moves them. With few records we lean on the planning
+  table (weight n ÷ (n + 10)).
+
+## 13.5 Honest limits (say these before a judge finds them)
+
+1. **All data is simulated.** We had no access to real Odisha court or DLSA records. The method
+   is built to take real eCourts / CIS exports.
+2. **The "manual list" is a model** of today's practice, not a recording of a real court day.
+3. **Case-type detection uses keywords**, in English plus a few romanised words like *jamin*,
+   *saja*, *mahina*. It doesn't read Odia script yet, so the desk confirms the type.
+4. **Courts, rooms, buildings and advocates are our assumptions** (3 rooms and 5 advocates per
+   court).
+5. **SMS is a preview.** Real SMS in India needs DLT registration; the litigant view uses the last
+   4 phone digits now, and OTP is planned.
+6. **Greedy isn't proven optimal** (13.2).
+
+## 13.6 Scaling to all 30 district courts of Odisha
+
+- **Speed is not the problem:** each court plans separately in milliseconds (13.1).
+- **Data:** add courts, rooms and advocates as rows in the database (`courts`, `rooms`,
+  `advocates`). There's one `day_states` row per court, so courts don't block each other.
+- **Security:** Row Level Security already separates roles; the next step is tying each desk or
+  registrar account to *their own* court.
+- **Hosting:** Vercel and Supabase both scale up on paid plans; the code doesn't change.
+- **The real work is people and data:** connecting to eCourts / CIS, training registrars, and a
+  pilot in one DLSA first.
+
+> 🎤 **How to say it to a judge:** "Each court is planned independently in milliseconds, and each
+> court is one row of state in the database, so 30 courts is mostly configuration. The hard part
+> is integration with eCourts and training staff, so we'd start with a pilot in one DLSA."
+
+---
+
+---
+
+# 📝 PART 14: TEST YOURSELF
+
+Cover the answers and try to say each one out loud. The answer is in the part shown in brackets.
+
+1. What are the 3 slide numbers, manual → DocketIQ? *(cheat sheet)*
+2. Draw the architecture in 4 boxes. *(architecture diagram)*
+3. Sushila Nayak scores 80. Name 4 rules that gave her points. *(8.2)*
+4. What does BNSS 479 say, and what changes for a first-time offender? *(8.2)*
+5. Explain the greedy scheduler in one breath. *(8.3)*
+6. Why can't an advocate be double-booked? *(8.3)*
+7. What happens to finished hearings when you press "Hearing overran"? *(8.4)*
+8. Why does DocketIQ roll MORE cases forward than the manual list? *(8.6)*
+9. What is a seed, and why does it make our numbers trustworthy? *(8.6)*
+10. What are P50 and P90? What is w = n ÷ (n + 10) for? *(10.1)*
+11. What does Row Level Security protect, and why is it better than hiding buttons? *(11.3)*
+12. How does the version number stop two people overwriting each other? *(11.4)*
+13. What happens if the Wi-Fi dies during the demo? *(12.1)*
+14. Why is greedy not optimal, and why did we choose it anyway? *(13.2)*
+15. Name 3 honest limits of our prototype. *(13.5)*
+
+When you can answer all 15 without looking, read [JUDGE_QA.md](JUDGE_QA.md). Then you're ready. 🏆
