@@ -1,4 +1,4 @@
-# Anurag Pradhan
+# Prabin Choudhury
 ## Your key topic: the scheduling algorithm (Operations Research)
 
 You answer **"How does it build the timetable, how does it re-plan, and is it optimal?"**
@@ -64,6 +64,6 @@ Filing order, fixed 20-minute slots, lawyers in rotation, no clash check. It's a
 | Minutes past 4:30 | 130 | 0 |
 
 ### Pass the question to
-Law, BNSS 479, score → **Samriddhi** · Duration prediction, website → **Unnati** · Database, security, tests → **Prabin** · Demo → **Anurag Dandpat**
+Law, BNSS 479, score → **Samriddhi** · Duration prediction, website → **Unnati** · Database, security, tests → **Anurag Pradhan** · Demo → **Anurag Dandpat**
 
 **Golden rule:** say "not guaranteed optimal" yourself before a judge says it. Never claim it is.
