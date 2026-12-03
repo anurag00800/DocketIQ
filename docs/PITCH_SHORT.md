@@ -77,6 +77,45 @@ Then open **docket-iq-psi.vercel.app** and press **Start the 90-second demo**.
 
 ---
 
+## 🔢 If a judge asks: "How is the urgency score calculated?"
+
+**Say this first (one line):**
+> "It's a **checklist, not a black box**. Each rule adds points, every point is shown on screen
+> with its reason, and the total is capped at 100."
+
+**The rules:**
+
+| Rule | Points |
+|---|---|
+| Days in jail ÷ 12 | up to **25** |
+| **BNSS Section 479**: served half the maximum sentence (one-third for a first-time offender), so eligible for release on bond **now** | **+25** |
+| … eligible within 60 days / within 180 days | **+18** / **+8** |
+| Criminal case and the person is in jail | **+8** |
+| Child (juvenile) case | **+10** |
+| Domestic violence | **+8** |
+| SC/ST | **+6** |
+| BPL (below poverty line) | **+6** |
+| Woman, child, senior citizen or disability | **+5** |
+| Case pending 12+ months: months ÷ 6 | up to **12** |
+| Every legal-aid case (base) | **+6** |
+
+**45 or more = HIGH** (red) · **25–44 = MEDIUM** (amber) · **below 25 = LOW** (blue).
+*(Offences punishable by death or life imprisonment: Section 479 doesn't apply, and the screen
+says so.)*
+
+**Example to say out loud: Sushila Nayak** (simulated case)
+> "Sushila has been in jail **640 days**. The maximum sentence is **3 years**, so half is 547
+> days, which means she's **already eligible** under Section 479. She's SC/ST and BPL, and her
+> case has been pending 21 months.
+> **25** (jail time) + **25** (Section 479) + **8** (in custody) + **6** (SC/ST) + **6** (BPL) +
+> **4** (pending) + **6** (base) = **80, HIGH**. That's why she's first on the list."
+
+**If they ask "who chose these points?":**
+> "We did, based on the problem statement and the law. They aren't learned from data. Because
+> every rule is written down, a legal-aid authority can change the weights openly."
+
+---
+
 ## 🛡️ If a judge asks…
 
 - **"Is this real data?"** "No, all cases are simulated, so anyone can re-run our numbers and get
