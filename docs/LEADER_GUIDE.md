@@ -397,7 +397,7 @@ docketiq-prototype/
 │  ├─ ROUND1_QA.md            30 easy questions
 │  ├─ PITCH_SHORT.md          the 2-minute pitch
 │  ├─ PITCH_SCRIPT.md         the longer pitch script
-│  ├─ ROUND1_PRESENTATION_NOTES.md  what to say on each Round 1 slide (≈8½ min)
+│  ├─ ROUND1_PRESENTATION_NOTES.md  what to say on each Round 1 slide (≈9 min)
 │  ├─ presentation/           the Round 1 slides (HTML source + screenshots)
 │  └─ pdf/                    PDFs of all of these, incl. DocketIQ-Round1-Presentation.pdf
 ├─ supabase/
