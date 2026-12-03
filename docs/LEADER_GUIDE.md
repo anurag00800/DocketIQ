@@ -31,7 +31,7 @@ need to know coding to understand any of it.
 - [ ] **Screen-record a 60–90-second backup demo** (Win + Alt + R).
 - [ ] **Each teammate fills in their contribution line** (Round 1 Q&A, question 21).
 - [ ] **Practise the 2-minute pitch** with the speaker, twice, with a timer.
-- [ ] **Charge everything** and carry a charger, a phone hotspot and the backup video.
+- [ ] **Charge everything** and carry a charger, a phone hotspot and the backup video (save `docket-iq-psi.vercel.app/video/docketiq-tour.mp4` on the laptop and a phone, so it plays with no internet).
 - [ ] **Check the rules**: are AI tools allowed during the final?
 
 ## At the venue (day 1)
@@ -184,6 +184,9 @@ Live site: **docket-iq-psi.vercel.app**. There are 7 pages.
 - **Register a case**: goes to the Register page.
 - **Start the 90-second demo**: opens the cause list with the guided tour.
 - **Sign in** (top right): jumps down to the **"Who are you?"** cards.
+- **Watch the video** (next to the demo button): jumps to the **1:45 video tour**. It plays only
+  when someone clicks the big gold play button, needs internet, and every scene says "Simulated
+  demo data". Use it as the **backup** if the live demo fails.
 - **"Who are you?"**: one card per user, so nobody types a special address.
 
 | Card | Button | What happens |
