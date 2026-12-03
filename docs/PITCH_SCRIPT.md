@@ -119,10 +119,9 @@ If anything goes wrong: press **R** and start again, or play the backup video.
 | Live demo | Anurag Dandpat (presses the keys) | 90 s |
 | Proof + honesty | Unnati Gupta | 30 s |
 | Close + "questions?" | Prabin Choudhury | 15 s |
-| **Technical questions** | **Anurag Dandpat** | — |
 
-*(Change the names freely. The point is that everyone speaks, and one person owns the technical
-questions.)*
+*(Change the names freely. The point is that everyone speaks. For questions, anyone can answer
+using the Round 1 Q&A.)*
 
 ---
 

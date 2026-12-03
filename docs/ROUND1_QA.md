@@ -1,8 +1,8 @@
 # Round 1: easy technical questions, with simple answers
 
 **For every team member.** Each answer is 2–3 short sentences. Learn the **bold line** and say
-the rest in your own words. If you don't know something, say: *"Anurag handles that part, but
-here's what I know…"*. Never make up an answer.
+the rest in your own words. If you don't know something, say: *"I don't know that detail, but
+here's what it does…"*. Never make up an answer.
 
 ---
 
@@ -61,7 +61,7 @@ words matched.
 
 **"Yes, we used an AI coding assistant to help write code, like most developers today."** But we
 designed the rules, checked every number, and 75 automatic tests prove the engine does what we
-say. We can explain how every part works.
+say. We understand what every part does and why.
 
 ### 9. What language is it written in?
 
@@ -143,7 +143,7 @@ made up.
 
 | Member | "I worked on…" | "One thing I learned…" |
 |---|---|---|
-| Anurag Dandpat (leader) | the engine and the website: scoring, scheduling, database | ________________ |
+| Anurag Dandpat (leader) | ________________ | ________________ |
 | Samriddhi Priya | ________________ | ________________ |
 | Anurag Pradhan | ________________ | ________________ |
 | Unnati Gupta | ________________ | ________________ |
@@ -215,5 +215,7 @@ authority."** Real SMS in India needs DLT registration, so today it's a preview.
 2. **Show, don't tell:** "Can I show you?" and open the website.
 3. **Honest beats clever:** "We haven't tested that yet, but here's how we would" is a great
    answer.
-4. **Technical deep questions go to Anurag**, so it's fine to say "Anurag can explain the
-   algorithm".
+4. **If a question gets too deep, explain *what it does*, not how the code is written:**
+   "It finds the earliest time when both the courtroom and the lawyer are free." If you still
+   don't know: "I don't know that detail off-hand, but the code is public and the automatic
+   tests check it."
