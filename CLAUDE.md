@@ -123,6 +123,9 @@ server) so clone/fetch/push work. Remove it with
   because the free email sender is rate-limited); judges use the one-click anonymous "Judge login" (viewer).
 - Front page "Who are you?" cards (`web/src/components/sign-in-doors.tsx`, `#sign-in`): judge → `/login?as=judge`,
   desk → `/login?as=desk`, registrar → `/login?as=registrar`, litigant types a case number → `/case/<id>`.
+- Front-page video `web/public/video/docketiq-tour.mp4` (1:45, ~15 MB) via `components/video-tour.tsx`: poster only
+  until clicked (no download before), not cached by sw.js. Remake it with docs/video/ (screenshots of the live
+  site + Windows TTS voice + captions, recorded in Chrome).
 - Fallback: if Supabase is unreachable while the site is open, it switches to Demo mode (localStorage).
   A full offline reload needs the PWA cache (Phase 5).
 

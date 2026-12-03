@@ -3,10 +3,11 @@
 // is built (same fixed seed as the demo), so they can never drift from what the demo shows.
 
 import Link from "next/link";
-import { ArrowRight, BarChart3, CalendarClock, ClipboardPen, Code2, Gauge, LogIn, RefreshCcw, ShieldCheck } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarClock, ClipboardPen, Code2, Gauge, LogIn, PlayCircle, RefreshCcw, ShieldCheck } from "lucide-react";
 import { Brand, SiteFooter } from "@/components/brand";
 import { HeroBoard } from "@/components/hero-board";
 import { SignInDoors } from "@/components/sign-in-doors";
+import { VideoTour } from "@/components/video-tour";
 import type { HeroBlock } from "@/components/hero-board";
 import { CountUp, GrowBar, Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { TypingDemo } from "@/components/typing-demo";
@@ -154,6 +155,9 @@ export default function Landing() {
                 <Link href="/app/list#tour" className="inline-flex h-12 items-center gap-2 rounded-xl px-6 text-base font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10">
                   Start the 90-second demo
                 </Link>
+                <a href="#video" className="inline-flex h-12 items-center gap-2 rounded-xl px-4 text-base font-semibold text-white/80 transition hover:text-white">
+                  <PlayCircle className="size-5 text-gold" aria-hidden /> Watch the video
+                </a>
               </div>
             </div>
           </div>
@@ -189,6 +193,9 @@ export default function Landing() {
 
         {/* ---------- Sign-in doors: judge, desk, registrar, litigant ---------- */}
         <SignInDoors />
+
+        {/* ---------- Video tour (plays only when clicked) ---------- */}
+        <VideoTour />
 
         {/* ---------- 5-step flow ---------- */}
         <section className="mx-auto max-w-7xl px-4 pt-20 pb-16" aria-labelledby="flow">

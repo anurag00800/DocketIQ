@@ -493,7 +493,7 @@ things and pass button clicks to the brain. **They never calculate a number them
 
 | Web address | Who it's for | What it shows |
 |---|---|---|
-| `/` | Everyone | Landing page: the problem in 3 numbers, the **"Who are you?" sign-in cards** (judge, desk, registrar, litigant), the 5 steps, our results, the team |
+| `/` | Everyone | Landing page: the problem in 3 numbers, the **"Who are you?" sign-in cards** (judge, desk, registrar, litigant), the **video tour** (plays only when clicked), the 5 steps, our results, the team |
 | `/app/register` | Legal-aid desk | Type the case in plain words → live score, reasons and the **real** slot |
 | `/app/list` | Court registry | The cause-list board: rooms × time, with all the demo buttons |
 | `/app/insights` | Everyone | Manual list vs DocketIQ on the same cases, plus fairness |
@@ -798,6 +798,14 @@ after the comparison keeps the screen and the slides identical.
 
 If a read-only viewer presses Start demo, that device switches to Demo mode so every step works.
 The landing page's **"Start the 90-second demo"** button opens the tour directly.
+
+**The video tour.** The front page also has a 1:45 narrated video (`web/public/video/docketiq-tour.mp4`,
+about 15 MB). It's built in `web/src/components/video-tour.tsx`: until someone clicks Play, the page
+shows only a still picture, so the video isn't even downloaded. The video is screenshots of the real
+live site, a Windows text-to-speech voice and captions, recorded by Chrome (see `docs/video/README.md`).
+It needs internet: the offline helper (`sw.js`) doesn't save it, so a "needs internet" message
+appears if it can't load. **For the live pitch, do the real demo; the video is for visitors and
+for when the projector or laptop fails.**
 
 > 🎤 **How to say it to a judge:** "You can try it yourself right now: open the link, press
 > Start demo, and every step has a 'Do it for me' button. Nothing you click can break our

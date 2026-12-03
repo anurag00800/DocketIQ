@@ -61,6 +61,10 @@ logged with a reason.
 > **Try it yourself:** open the [live demo](https://docket-iq-psi.vercel.app) and press
 > **Start the 90-second demo**. No login is needed, and it works offline after the first visit.
 >
+> **Prefer to watch?** The front page has a **1:45 narrated video tour** of the real website
+> (*Watch the video* in the top section). It only loads and plays when you click it. How it was
+> made: [docs/video/README.md](docs/video/README.md).
+>
 > **Signing in:** the front page has a **"Who are you?"** section with one card per user, so nobody
 > has to type a special address:
 > **Judge or visitor** (one-click read-only login) · **Legal-aid desk** and **Court registrar**

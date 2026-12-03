@@ -1,0 +1,143 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#0F1B33}canvas{display:block}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas>
+<script>
+const W = 1280, H = 720, NAVY = "#0F1B33", GOLD = "#E0A526";
+const LEAD = 0.8, GAP = 0.35, TAIL = 0.6, XF = 0.55, END_HOLD = 3.2;
+const c = document.getElementById("c"), g = c.getContext("2d");
+
+async function load() {
+  const script = await (await fetch("script.json")).json();
+  const dur = await (await fetch("durations.json")).json();
+  const imgs = {};
+  for (const s of script.scenes) if (s.img) {
+    imgs[s.img] = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = `shots/${s.img}.png`; });
+  }
+  // Timeline
+  let t = LEAD; const lines = [];
+  script.scenes.forEach((s, si) => {
+    s.start = si === 0 ? 0 : t - 0.15;
+    s.lines.forEach((l, li) => { const d = dur[`s${si}_${li}`]; lines.push({ si, li, start: t, end: t + d, cap: l.cap, file: `audio/s${si}_${li}.wav` }); t += d + GAP; });
+    t += TAIL - GAP;
+    s.end = t;
+  });
+  const total = t + END_HOLD;
+  return { script, imgs, lines, total };
+}
+
+function ease(x) { return x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x); }
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+function drawShot(img, s, p) {
+  const [cx, cy, z0, z1] = s.zoom || [0.5, 0.5, 1, 1.08];
+  const z = z0 + (z1 - z0) * ease(p);
+  const sw = img.width / z, sh = img.height / z;
+  const k = ease(p * 1.0);
+  const fx = 0.5 + (cx - 0.5) * k, fy = 0.5 + (cy - 0.5) * k;
+  let sx = fx * img.width - sw / 2, sy = fy * img.height - sh / 2;
+  sx = Math.max(0, Math.min(img.width - sw, sx)); sy = Math.max(0, Math.min(img.height - sh, sy));
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+}
+
+function drawPhone(img, p) {
+  const grd = g.createLinearGradient(0, 0, W, H); grd.addColorStop(0, "#0F1B33"); grd.addColorStop(1, "#1C2E55");
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(224,165,38,0.10)"; g.beginPath(); g.arc(900, 160, 240, 0, Math.PI * 2); g.fill();
+  const ph = 540, pw = ph * img.width / img.height, px = 790, py = 30 + (1 - ease(p * 3)) * 30;
+  g.save(); g.shadowColor = "rgba(0,0,0,0.5)"; g.shadowBlur = 40; g.fillStyle = "#05080F"; rr(px - 12, py - 12, pw + 24, ph + 24, 42); g.fill(); g.restore();
+  g.save(); rr(px, py, pw, ph, 32); g.clip(); g.drawImage(img, px, py, pw, ph); g.restore();
+  g.fillStyle = "#fff"; g.font = "800 46px 'Segoe UI'"; g.fillText("Your hearing,", 110, 250); g.fillText("on your phone.", 110, 306);
+  g.fillStyle = GOLD; g.font = "700 30px 'Segoe UI'"; g.fillText("ଓଡ଼ିଆ  ·  English", 110, 366);
+  g.fillStyle = "rgba(255,255,255,0.7)"; g.font = "24px 'Segoe UI'"; g.fillText("Case number + last 4 digits of the phone", 110, 412);
+}
+
+function drawEnd(p) {
+  g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+  
+  const a = ease(p * 2.5); g.globalAlpha = a;
+  g.textAlign = "center";
+  g.font = "800 96px 'Segoe UI'"; const w1 = g.measureText("Docket").width, w2 = g.measureText("IQ").width;
+  const x0 = W / 2 - (w1 + w2) / 2; g.textAlign = "left";
+  g.fillStyle = "#fff"; g.fillText("Docket", x0, 300); g.fillStyle = GOLD; g.fillText("IQ", x0 + w1, 300);
+  g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,0.85)"; g.font = "30px 'Segoe UI'";
+  g.fillText("Legal-aid triage & clash-free cause lists for Odisha's district courts", W / 2, 360);
+  g.fillStyle = GOLD; g.font = "700 30px 'Segoe UI'"; g.fillText("docket-iq-psi.vercel.app", W / 2, 420);
+  g.fillStyle = "rgba(255,255,255,0.6)"; g.font = "22px 'Segoe UI'";
+  g.fillText("Team DOCKET_IQ · ITER, SOA · Problem TX-LAW-01", W / 2, 470);
+  g.textAlign = "left"; g.globalAlpha = 1;
+}
+
+function drawScene(D, s, t) {
+  const p = (t - s.start) / Math.max(1, s.end - s.start);
+  if (s.end === undefined) return;
+  if (s.endCard) return drawEnd((t - s.start) / 3);
+  if (s.phone) drawPhone(D.imgs[s.img], p); else drawShot(D.imgs[s.img], s, p);
+  if (s.label) {
+    g.font = "700 20px 'Segoe UI'"; const w = g.measureText(s.label).width;
+    const ly = s.phone ? 24 : 84; g.save(); g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 14; g.fillStyle = GOLD; rr(28, ly, w + 32, 40, 20); g.fill(); g.restore(); g.fillStyle = NAVY; g.fillText(s.label, 44, ly + 27);
+  }
+}
+
+function wrap(text, maxW) {
+  const words = text.split(" "); const out = []; let cur = "";
+  for (const w of words) { const n = cur ? cur + " " + w : w; if (g.measureText(n).width > maxW && cur) { out.push(cur); cur = w; } else cur = n; }
+  if (cur) out.push(cur); return out;
+}
+
+function drawCaption(line, t) {
+  if (!line) return;
+  const a = Math.min(1, (t - line.start + 0.15) / 0.2, (line.end + GAP - t) / 0.2);
+  if (a <= 0) return;
+  g.globalAlpha = Math.max(0, Math.min(1, a));
+  g.font = "600 30px 'Segoe UI'"; const ls = wrap(line.cap, 1040);
+  const lh = 40, bh = ls.length * lh + 26, by = H - 40 - bh;
+  const bw = Math.max(...ls.map((l) => g.measureText(l).width)) + 48;
+  g.fillStyle = "rgba(15,27,51,0.88)"; rr((W - bw) / 2, by, bw, bh, 16); g.fill();
+  g.fillStyle = "#fff"; g.textAlign = "center";
+  ls.forEach((l, i) => g.fillText(l, W / 2, by + 13 + 30 + i * lh - 2));
+  g.textAlign = "left"; g.globalAlpha = 1;
+}
+
+function frame(D, t) {
+  const S = D.script.scenes;
+  g.fillStyle = NAVY; g.fillRect(0, 0, W, H);
+  let cur = S.findIndex((s) => t >= s.start && t < s.end); if (cur < 0) cur = S.length - 1;
+  const s = S[cur];
+  drawScene(D, s, t);
+  // crossfade from previous scene
+  if (cur > 0 && t - s.start < XF) { g.globalAlpha = 1 - ease((t - s.start) / XF); drawScene(D, S[cur - 1], t); g.globalAlpha = 1; }
+  if (t < 0.5) { g.fillStyle = `rgba(15,27,51,${1 - t / 0.5})`; g.fillRect(0, 0, W, H); }
+  if (!s.endCard) { g.font = "600 15px 'Segoe UI'"; g.fillStyle = "rgba(15,27,51,0.75)"; const tx = "Simulated demo data"; const w = g.measureText(tx).width; const wy = s.phone ? 28 : 88; rr(W - w - 44, wy, w + 24, 30, 15); g.fill(); g.fillStyle = "#fff"; g.fillText(tx, W - w - 32, wy + 20); }
+  drawCaption(D.lines.find((l) => t >= l.start - 0.15 && t < l.end + GAP), t);
+  g.fillStyle = "rgba(255,255,255,0.15)"; g.fillRect(0, H - 5, W, 5); g.fillStyle = GOLD; g.fillRect(0, H - 5, W * Math.min(1, t / D.total), 5);
+}
+
+window.prepare = async () => {
+  const D = await load();
+  const last = D.script.scenes[D.script.scenes.length - 1]; last.endCard = true; last.end = D.total + 1;
+  window.D = D; return { total: D.total, lines: D.lines.length };
+};
+window.still = (t) => { frame(window.D, t); return c.toDataURL("image/jpeg", 0.9); };
+
+window.record = async (mime) => {
+  const D = window.D;
+  const ac = new AudioContext({ sampleRate: 48000 });
+  const dest = ac.createMediaStreamDestination();
+  const bufs = await Promise.all(D.lines.map(async (l) => ac.decodeAudioData(await (await fetch(l.file)).arrayBuffer())));
+  const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1_100_000, audioBitsPerSecond: 128_000 });
+  rec.ondataavailable = async (e) => { if (e.data.size) { const b = new Uint8Array(await e.data.arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); await window.writeChunk(btoa(s)); } };
+  const done = new Promise((r) => (rec.onstop = r));
+  await ac.resume();
+  const t0 = ac.currentTime + 0.3;
+  D.lines.forEach((l, i) => { const src = ac.createBufferSource(); src.buffer = bufs[i]; src.connect(dest); src.start(t0 + l.start); });
+  frame(D, 0);
+  rec.start(1000);
+  await new Promise((resolve) => {
+    const tick = () => { const t = ac.currentTime - t0; frame(D, Math.max(0, t)); if (t >= D.total) resolve(); else requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  rec.stop(); await done; await new Promise((r) => setTimeout(r, 1500));
+  return "ok";
+};
+</script></body></html>
