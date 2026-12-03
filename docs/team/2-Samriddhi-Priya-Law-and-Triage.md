@@ -66,6 +66,6 @@ Ramesh's brother: 14 months in jail, theft, max 3 years, tribal, BPL → 420 day
 **+8**, in custody **+8**, SC/ST + BPL **+12**, base **+6** = **59, High**.
 
 ### Pass the question to
-Algorithm, re-plan → **Anurag Pradhan** · Website, Odia, offline → **Unnati** · Database, login, security → **Prabin** · Demo, story → **Anurag Dandpat**
+Algorithm, re-plan → **Prabin** · Website, Odia, offline → **Unnati** · Database, login, security → **Anurag Pradhan** · Demo, story → **Anurag Dandpat**
 
 **Golden rule:** if you don't know, say so, then explain what the system does. Never make up a legal fact.

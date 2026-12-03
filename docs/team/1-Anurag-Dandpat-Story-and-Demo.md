@@ -71,8 +71,8 @@ Something broke? Press **R** and start again. A judge wants to register a case? 
 
 ### Pass the question to
 - Law, BNSS 479, urgency score, fairness → **Samriddhi**
-- Scheduling algorithm, re-plan, "is it optimal?" → **Anurag Pradhan**
+- Scheduling algorithm, re-plan, "is it optimal?" → **Prabin**
 - Website, screens, Odia, offline, duration prediction → **Unnati**
-- Database, login, security, hosting, tests → **Prabin**
+- Database, login, security, hosting, tests → **Anurag Pradhan**
 
 **Golden rule:** if nobody knows, say *"I don't know that detail, but here's what it does…"*. Never make up an answer.

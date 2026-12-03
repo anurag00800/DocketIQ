@@ -54,6 +54,6 @@ The cause list has a switch: "Planning table" or "Learned P50/P90". Default is t
 Big readable numbers, one colour code for urgency (high red, medium amber, low blue), keyboard shortcuts, works at 1366×768 projectors and on phones.
 
 ### Pass the question to
-Law, score → **Samriddhi** · Scheduling algorithm → **Anurag Pradhan** · Database, login, security, hosting → **Prabin** · Demo → **Anurag Dandpat**
+Law, score → **Samriddhi** · Scheduling algorithm → **Prabin** · Database, login, security, hosting → **Anurag Pradhan** · Demo → **Anurag Dandpat**
 
 **Golden rule:** if you don't know, say *"I don't know that detail, but here's what the user sees…"*.

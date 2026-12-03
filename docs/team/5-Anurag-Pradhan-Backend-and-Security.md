@@ -1,4 +1,4 @@
-# Prabin Choudhury
+# Anurag Pradhan
 ## Your key topic: the backend, database, security and hosting
 
 You answer **"Where is the data stored, who can do what, how is it hosted and tested?"**
@@ -66,6 +66,6 @@ Viewers see only the last 4 phone digits on screen, but the full numbers are sti
 Data is simulated, but our next fix is to strip phone numbers from the viewer's copy (DPDP Act 2023).
 
 ### Pass the question to
-Law, score → **Samriddhi** · Algorithm → **Anurag Pradhan** · Website, offline, duration prediction → **Unnati** · Demo → **Anurag Dandpat**
+Law, score → **Samriddhi** · Algorithm → **Prabin** · Website, offline, duration prediction → **Unnati** · Demo → **Anurag Dandpat**
 
 **Golden rule:** never say "it's 100% secure". Say what we protect and the one gap we know.
