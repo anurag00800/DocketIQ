@@ -1,8 +1,8 @@
 # DocketIQ — Project Briefing
 
 Team DOCKET_IQ (ITER, SOA, Bhubaneswar) is in the top 30 of SOA TechXpress 2026. The offline
-final is on 4–5 Dec 2026 at the ITER campus. Members: Anurag Dandpat (leader, answers technical
-questions), Samriddhi Priya, Anurag Pradhan, Unnati Gupta, Prabin Choudhury.
+final is on 4–5 Dec 2026 at the ITER campus. Members: Anurag Dandpat (leader; not a coder, so any
+member answers by explaining what the system does), Samriddhi Priya, Anurag Pradhan, Unnati Gupta, Prabin Choudhury.
 
 ## Problem statement TX-LAW-01
 Legal Aid Case Triage and Dynamic Cause-List Scheduling for Odisha's District Courts.
