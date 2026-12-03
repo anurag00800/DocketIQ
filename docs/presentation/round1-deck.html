@@ -5,7 +5,7 @@
 :root { --navy:#0F1B33; --navy2:#1B2A4A; --navy3:#2A3D66; --gold:#E0A526; --gold2:#FFF3D6; --ink:#14213D; --mute:#5E6B82; --bg:#F4F5F8; --bd:#DFE3EA; --red:#C2410C; --red2:#FDE7DC; --amb:#B45309; --amb2:#FEF3C7; --blu:#1D4ED8; --blu2:#DBEAFE; --grn:#15803D; --grn2:#DCFCE7; }
 * { box-sizing:border-box; margin:0; padding:0; }
 html,body { background:#888; }
-body { font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif; color:var(--ink); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+body { counter-reset:slide; font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif; color:var(--ink); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 .s { width:1280px; height:720px; position:relative; overflow:hidden; background:var(--bg); page-break-after:always; break-after:page; padding:56px 72px 60px; }
 .s.dark { background: radial-gradient(1200px 600px at 85% 10%, #22345c 0%, var(--navy) 60%); color:#fff; }
 .kick { font-size:15px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin-bottom:10px; }
@@ -13,6 +13,7 @@ h1 { font-size:46px; line-height:1.1; font-weight:800; letter-spacing:-.02em; }
 h2 { font-size:38px; line-height:1.12; font-weight:800; letter-spacing:-.015em; margin-bottom:22px; }
 .sub { font-size:21px; color:var(--mute); line-height:1.45; }
 .dark .sub { color:#C9D2E3; }
+.s { counter-increment:slide; } .pg::after { content: counter(slide); }
 .foot { position:absolute; left:72px; right:72px; bottom:22px; display:flex; justify-content:space-between; font-size:13px; color:#8A94A8; }
 .dark .foot { color:#7F8BA6; }
 .logo { display:inline-flex; align-items:center; gap:12px; font-weight:800; font-size:26px; }
@@ -58,9 +59,80 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
   </div>
 </section>
 
-<!-- 2 HOOK -->
+<!-- 2 PROBLEM STATEMENT -->
 <section class="s">
-  <div class="kick">Why this matters</div>
+  <div class="kick">The problem statement we chose</div>
+  <h2 style="margin-bottom:16px">TX-LAW-01: Legal Aid Case Triage and Dynamic<br>Cause-List Scheduling for Odisha's District Courts</h2>
+  <div style="display:flex;gap:10px;margin-bottom:22px">
+    <span class="pill" style="background:var(--navy);color:#fff">Law</span>
+    <span class="pill" style="background:var(--navy);color:#fff">Operations Research</span>
+    <span class="pill" style="background:var(--navy);color:#fff">Data Science</span>
+  </div>
+  <div class="grid2" style="gap:24px">
+    <div class="card" style="border-left:6px solid var(--red)">
+      <div style="font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--red)">Part 1 · Legal aid</div>
+      <div style="font-size:22px;font-weight:800;margin:8px 0 10px">Allocation is manual and unfair</div>
+      <ul class="b" style="font-size:18px;gap:8px">
+        <li>No way to assess how <b>urgent</b> a case is</li>
+        <li>No matching of case complexity to the <b>right lawyer</b></li>
+        <li>No tracking of whether aid was <b>actually delivered</b></li>
+      </ul>
+    </div>
+    <div class="card" style="border-left:6px solid var(--amb)">
+      <div style="font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amb)">Part 2 · Cause lists</div>
+      <div style="font-size:22px;font-weight:800;margin:8px 0 10px">Lists ignore how long hearings take</div>
+      <ul class="b" style="font-size:18px;gap:8px">
+        <li>Bhubaneswar and Cuttack courtrooms <b>idle in the morning</b>, <b>overloaded in the afternoon</b></li>
+        <li>No data-driven way to allocate slots by <b>case type</b> or <b>past duration</b></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;background:var(--navy);color:#fff;border:none;font-size:19px;line-height:1.5">
+    <b class="gold">The result:</b> repeated adjournments, long detention of undertrials, and access gaps for <b class="gold">SC/ST and BPL litigants</b>.
+  </div>
+  <div class="foot"><span>Our summary of the official problem statement</span><span class="pg"></span></div>
+</section>
+
+<!-- 3 ROOT CAUSES -->
+<section class="s">
+  <div class="kick">Why it happens</div>
+  <h2>Four root causes behind the problem</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+    <div class="card" style="display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:start">
+      <div style="font-size:38px">📋</div>
+      <div><div style="font-size:21px;font-weight:800">Decisions are made by hand, from paper</div>
+      <div style="font-size:17px;line-height:1.5;color:#33415C;margin-top:4px">The desk has no common rule for what is "urgent", so cases are taken roughly in the order they arrive.</div>
+      <div style="font-size:16px;font-weight:700;color:var(--red);margin-top:8px">→ An undertrial eligible for release can go unnoticed</div></div>
+    </div>
+    <div class="card" style="display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:start">
+      <div style="font-size:38px">⏰</div>
+      <div><div style="font-size:21px;font-weight:800">Nobody records how long hearings take</div>
+      <div style="font-size:17px;line-height:1.5;color:#33415C;margin-top:4px">Without duration data, lists use guesses and fixed slots that don't match real hearings.</div>
+      <div style="font-size:16px;font-weight:700;color:var(--red);margin-top:8px">→ Idle mornings, overloaded afternoons</div></div>
+    </div>
+    <div class="card" style="display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:start">
+      <div style="font-size:38px">🧑‍⚖️</div>
+      <div><div style="font-size:21px;font-weight:800">Courtrooms and lawyers aren't planned together</div>
+      <div style="font-size:17px;line-height:1.5;color:#33415C;margin-top:4px">Each list is made on its own, so one lawyer can be listed in two rooms, or get a case outside their skill.</div>
+      <div style="font-size:16px;font-weight:700;color:var(--red);margin-top:8px">→ Clashes and adjournments</div></div>
+    </div>
+    <div class="card" style="display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:start">
+      <div style="font-size:38px">🔁</div>
+      <div><div style="font-size:21px;font-weight:800">No way to re-plan, no feedback</div>
+      <div style="font-size:17px;line-height:1.5;color:#33415C;margin-top:4px">When a hearing overruns or a lawyer is absent, the paper list can't adapt, and nobody tracks the outcome.</div>
+      <div style="font-size:16px;font-weight:700;color:var(--red);margin-top:8px">→ The day collapses; aid gaps stay invisible</div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px;background:var(--navy);color:#fff;border:none;display:flex;align-items:center;gap:18px">
+    <span style="font-size:28px">👥</span>
+    <span style="font-size:19px">Who pays the price: <b class="gold">SC/ST and BPL families, women, children and undertrials</b>, the very people legal aid exists for.</span>
+  </div>
+  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span class="pg"></span></div>
+</section>
+
+<!-- 4 HOOK -->
+<section class="s">
+  <div class="kick">What it costs one person</div>
   <h2>Sushila has waited 640 days in jail.<br>She should already be out.</h2>
   <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:start">
     <div class="card" style="padding:28px">
@@ -81,35 +153,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
       <div class="card"><div class="big" style="color:var(--red)">11,448</div><div style="font-size:18px;margin-top:6px">undertrials held <b>more than 5 years</b></div><div class="note" style="margin-top:4px">India Justice Report 2025</div></div>
     </div>
   </div>
-  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span>2</span></div>
-</section>
-
-<!-- 3 PROBLEM -->
-<section class="s">
-  <div class="kick">The problem</div>
-  <h2>Three things break in Odisha's district courts</h2>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px">
-    <div class="card" style="border-top:5px solid var(--red)">
-      <div style="font-size:44px">📋</div>
-      <div style="font-size:23px;font-weight:800;margin:10px 0 8px">Legal aid is allocated by hand</div>
-      <div style="font-size:18px;line-height:1.5;color:#33415C">No urgency score. No matching of the case to a lawyer with the right skill. No record of whether aid was actually delivered.</div>
-    </div>
-    <div class="card" style="border-top:5px solid var(--amb)">
-      <div style="font-size:44px">⏰</div>
-      <div style="font-size:23px;font-weight:800;margin:10px 0 8px">Cause lists ignore real hearing times</div>
-      <div style="font-size:18px;line-height:1.5;color:#33415C">Courtrooms in Bhubaneswar and Cuttack sit idle in the morning and overflow in the afternoon.</div>
-    </div>
-    <div class="card" style="border-top:5px solid var(--blu)">
-      <div style="font-size:44px">🔁</div>
-      <div style="font-size:23px;font-weight:800;margin:10px 0 8px">One delay breaks the whole day</div>
-      <div style="font-size:18px;line-height:1.5;color:#33415C">A hearing runs late or a lawyer is absent, and the list is fixed on paper, if at all. Result: adjournments.</div>
-    </div>
-  </div>
-  <div class="card" style="margin-top:24px;background:var(--navy);color:#fff;border:none;display:flex;align-items:center;gap:18px">
-    <span style="font-size:30px">👥</span>
-    <span style="font-size:20px">Who pays the price: <b class="gold">SC/ST and BPL families, women, children and undertrials</b>, the very people legal aid exists for.</span>
-  </div>
-  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span>3</span></div>
+  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span class="pg"></span></div>
 </section>
 
 <!-- 4 SOLUTION -->
@@ -132,7 +176,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
   <div style="position:absolute;left:72px;right:72px;bottom:58px;border-top:1px solid rgba(255,255,255,.15);padding-top:16px;font-size:20px">
     <b class="gold">The judge always decides.</b> DocketIQ orders and schedules hearings; it never decides a case or bail.
   </div>
-  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span>4</span></div>
+  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span class="pg"></span></div>
 </section>
 
 <!-- 5 REGISTER -->
@@ -149,7 +193,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
     </ul>
     <div class="shot" style="aspect-ratio:16/8.2;background-image:url(shots/03-register.png)"></div>
   </div>
-  <div class="foot"><span>Screens from the live website · all data simulated</span><span>5</span></div>
+  <div class="foot"><span>Screens from the live website · all data simulated</span><span class="pg"></span></div>
 </section>
 
 <!-- 6 TRIAGE -->
@@ -189,7 +233,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
       </div>
     </div>
   </div>
-  <div class="foot"><span>Score is capped at 100 · every reason is shown on screen</span><span>6</span></div>
+  <div class="foot"><span>Score is capped at 100 · every reason is shown on screen</span><span class="pg"></span></div>
 </section>
 
 <!-- 7 SCHEDULE -->
@@ -207,7 +251,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
     </ul>
     <div class="shot" style="aspect-ratio:16/8.2;background-image:url(shots/04-list.png)"></div>
   </div>
-  <div class="foot"><span>3 courtrooms · 5 advocates with skill tags per court · Bhubaneswar and Cuttack</span><span>7</span></div>
+  <div class="foot"><span>3 courtrooms · 5 advocates with skill tags per court · Bhubaneswar and Cuttack</span><span class="pg"></span></div>
 </section>
 
 <!-- 8 REPLAN -->
@@ -233,7 +277,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
     </div>
     <div class="shot" style="height:470px;margin-top:0;background-image:url(shots/09-log.png);background-size:1100px auto;background-position:right top"></div>
   </div>
-  <div class="foot"><span>Re-plans in milliseconds · the log shows who, when, what and why</span><span>8</span></div>
+  <div class="foot"><span>Re-plans in milliseconds · the log shows who, when, what and why</span><span class="pg"></span></div>
 </section>
 
 <!-- 9 TRACK -->
@@ -261,7 +305,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
     </div>
     <div class="shot" style="height:500px;margin-top:-30px;background-image:url(shots/07-litigant.png);border-radius:26px;border:8px solid var(--navy)"></div>
   </div>
-  <div class="foot"><span>SMS is a preview: real SMS in India needs DLT registration</span><span>9</span></div>
+  <div class="foot"><span>SMS is a preview: real SMS in India needs DLT registration</span><span class="pg"></span></div>
 </section>
 
 <!-- 10 DURATION -->
@@ -288,7 +332,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
       </table>
     </div>
   </div>
-  <div class="foot"><span>Demo learns from 300 simulated past hearings; real eCourts data would replace them</span><span>10</span></div>
+  <div class="foot"><span>Demo learns from 300 simulated past hearings; real eCourts data would replace them</span><span class="pg"></span></div>
 </section>
 
 <!-- 11 MANUAL VS DOCKETIQ -->
@@ -306,7 +350,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
   <p style="font-size:17px;color:#C9D2E3;margin-top:22px;line-height:1.5"><b style="color:#fff">The bad day:</b> Bhubaneswar court, a 40-minute overrun and the busiest lawyer absent.
   <b style="color:#fff">Manual model:</b> filing order, fixed 20-minute slots, lawyers in rotation, no clash check.<br>
   <b style="color:#fff">Honest trade-off:</b> DocketIQ rolls 10 cases to later dates (manual: 5), none of them urgent, because it refuses to overbook.</p>
-  <div class="foot"><span>All cases simulated with a fixed seed, so anyone can re-run these numbers · checked by automated tests</span><span>11</span></div>
+  <div class="foot"><span>All cases simulated with a fixed seed, so anyone can re-run these numbers · checked by automated tests</span><span class="pg"></span></div>
 </section>
 
 <!-- 12 FAIRNESS -->
@@ -336,7 +380,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
       <div style="display:flex;gap:16px;margin-top:14px;font-size:14px;color:var(--mute)"><span><span style="display:inline-block;width:12px;height:12px;background:#B8C1D1;border-radius:3px"></span> Manual</span><span><span style="display:inline-block;width:12px;height:12px;background:var(--gold);border-radius:3px"></span> DocketIQ</span></div>
     </div>
   </div>
-  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span>12</span></div>
+  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span class="pg"></span></div>
 </section>
 
 <!-- 13 TECH -->
@@ -363,7 +407,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
       <div class="card"><div class="big" style="font-size:52px">3.4 ms</div><div style="font-size:18px">to plan 900 cases at once</div></div>
     </div>
   </div>
-  <div class="foot"><span>Code: github.com/anurag00800/DocketIQ</span><span>13</span></div>
+  <div class="foot"><span>Code: github.com/anurag00800/DocketIQ</span><span class="pg"></span></div>
 </section>
 
 <!-- 14 TRUST -->
@@ -392,7 +436,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
       </ul>
     </div>
   </div>
-  <div class="foot"><span>Designed with the Digital Personal Data Protection Act, 2023 in mind</span><span>14</span></div>
+  <div class="foot"><span>Designed with the Digital Personal Data Protection Act, 2023 in mind</span><span class="pg"></span></div>
 </section>
 
 <!-- 15 IMPACT -->
@@ -410,7 +454,7 @@ table.t td.n { text-align:right; font-weight:800; white-space:nowrap; }
     <div style="font-size:19px;line-height:1.5"><b class="gold">Courts</b><br><span style="color:#C9D2E3">No idle mornings, no overloaded afternoons, fewer adjournments.</span></div>
     <div style="font-size:19px;line-height:1.5"><b class="gold">Families</b><br><span style="color:#C9D2E3">Know when and where to come, in their own language.</span></div>
   </div>
-  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span>15</span></div>
+  <div class="foot"><span>DocketIQ · TX-LAW-01</span><span class="pg"></span></div>
 </section>
 
 <!-- 16 THANK YOU -->
