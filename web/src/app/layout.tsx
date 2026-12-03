@@ -12,6 +12,8 @@ const oriya = Noto_Sans_Oriya({ variable: "--font-oriya", subsets: ["oriya"], we
 export const metadata: Metadata = {
   metadataBase: new URL("https://docket-iq-psi.vercel.app"),
   applicationName: "DocketIQ",
+  // Proves to Google Search Console that we own this site (a public code, not a secret).
+  verification: { google: "mBGIp8bt-z1FTMprGrw3lI7CylYeHrkTjVOX_h20HhE" },
   appleWebApp: { capable: true, title: "DocketIQ", statusBarStyle: "black-translucent" },
   title: { default: "DocketIQ · Legal-aid triage & dynamic cause lists", template: "%s · DocketIQ" },
   description:
