@@ -1,0 +1,486 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#F6F1E7}canvas{display:block}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas>
+<script>
+// DocketIQ explainer: a stick-figure guide walks through the five steps.
+// Everything is drawn in code on a canvas, timed to the narration's word timings.
+const W = 1280, H = 720;
+const P = { navy: "#0F1B33", gold: "#E0A526", cream: "#F6F1E7", paper: "#FFFDF8", ink: "#1B2333", red: "#E4572E", amber: "#F2A93B",
+  blue: "#3B82F6", green: "#1F9D63", grey: "#9AA3B2", soft: "#E9E2D3", white: "#fff" };
+const FONT = "'Segoe UI', Arial, sans-serif";
+const c = document.getElementById("c"), g = c.getContext("2d");
+const PI = Math.PI;
+
+// ---------- helpers ----------
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+const backOut = (x) => { x = clamp01(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const pr = (t, a, d) => clamp01((t - a) / d);
+function rr(x, y, w, h, r, fill, stroke, lw = 3) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }
+function txt(s, x, y, size, color = P.ink, weight = 700, align = "left") { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); g.textAlign = "left"; }
+function tw(s, size, weight = 700) { g.font = `${weight} ${size}px ${FONT}`; return g.measureText(s).width; }
+function circle(x, y, r, fill, stroke, lw = 3) { g.beginPath(); g.arc(x, y, r, 0, PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }
+function pop(t, at, fn, dur = 0.45) { const k = pr(t, at, dur); if (k <= 0) return; const s = backOut(k); g.save(); fn(s, k); g.restore(); }
+function scaleAt(x, y, s) { g.translate(x, y); g.scale(s, s); g.translate(-x, -y); }
+function chip(x, y, label, bg = P.white, fg = P.ink, size = 22) { const w = tw(label, size) + 30, h = size + 20; rr(x, y - h / 2, w, h, h / 2, bg, P.ink, 2.5); txt(label, x + 15, y + 1, size, fg); return w; }
+function pill(x, y, label, bg, fg, size = 20) { const w = tw(label, size, 800) + 28; rr(x - w / 2, y - 18, w, 36, 18, bg); txt(label, x, y + 1, size, fg, 800, "center"); }
+
+// ---------- stick figure ----------
+function limb(sx, sy, a1, a2, l1, l2) { const kx = sx + Math.cos(a1) * l1, ky = sy + Math.sin(a1) * l1; const ex = kx + Math.cos(a2) * l2, ey = ky + Math.sin(a2) * l2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(kx, ky); g.lineTo(ex, ey); g.stroke(); return [ex, ey]; }
+const POSE = {
+  idle: (t) => ({ armL: [PI / 2 + 0.32 + 0.04 * Math.sin(t * 2), PI / 2 + 0.15], armR: [PI / 2 - 0.32 - 0.04 * Math.sin(t * 2), PI / 2 - 0.15] }),
+  wave: (t) => ({ armL: [PI / 2 + 0.32, PI / 2 + 0.15], armR: [-0.75, -1.55 + 0.55 * Math.sin(t * 11)] }),
+  pointR: (t, a = -0.25) => ({ armL: [PI / 2 + 0.32, PI / 2 + 0.15], armR: [a, a - 0.08 + 0.05 * Math.sin(t * 3)] }),
+  pointL: (t, a = PI + 0.25) => ({ armR: [PI / 2 - 0.32, PI / 2 - 0.15], armL: [a, a + 0.08 + 0.05 * Math.sin(t * 3)] }),
+  cheer: (t) => ({ armL: [-2.25 - 0.12 * Math.sin(t * 9), -1.95], armR: [-0.9 + 0.12 * Math.sin(t * 9), -1.2], hop: Math.abs(Math.sin(t * 6)) * 10 }),
+  type: (t) => ({ armL: [1.15, 0.15 + 0.25 * Math.max(0, Math.sin(t * 16))], armR: [1.0, 0.0 + 0.25 * Math.max(0, Math.sin(t * 16 + 2))] }),
+  shrug: (t) => ({ armL: [PI - 0.35, -PI / 2 - 0.5], armR: [0.35, -PI / 2 + 0.5], tilt: 0.08 * Math.sin(t * 3) }),
+  worry: (t) => ({ armL: [-PI + 0.5, -0.3], armR: [-0.5, -PI + 0.3] }),
+  hold: (t) => ({ armL: [PI / 2 + 0.32, PI / 2 + 0.15], armR: [0.6, -0.5] }),
+};
+function stick(o) {
+  const s = o.s || 1, t = o.t || 0, pose = o.pose || POSE.idle(t);
+  g.save(); g.translate(o.x, o.y - (pose.hop || 0)); g.scale(o.flip ? -s : s, s);
+  if (pose.tilt) g.rotate(pose.tilt);
+  g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = o.color || P.ink; g.lineWidth = 7;
+  const walk = o.walk || 0, wp = (o.walkPhase || 0);
+  const lA = PI / 2 + 0.22 + walk * 0.45 * Math.sin(wp), rA = PI / 2 - 0.22 - walk * 0.45 * Math.sin(wp);
+  limb(0, -72, lA, lA + walk * 0.3 * Math.max(0, -Math.sin(wp)), 38, 36);
+  limb(0, -72, rA, rA - walk * 0.3 * Math.max(0, Math.sin(wp)), 38, 36);
+  if (o.robe) { g.fillStyle = "#222"; g.beginPath(); g.moveTo(-8, -132); g.lineTo(8, -132); g.lineTo(38, -40); g.lineTo(-38, -40); g.closePath(); g.fill(); }
+  g.beginPath(); g.moveTo(0, -72); g.lineTo(0, -135); g.stroke();
+  const armL = walk ? [PI / 2 + 0.3 - walk * 0.5 * Math.sin(wp), PI / 2 + 0.1] : pose.armL;
+  const armR = walk ? [PI / 2 - 0.3 + walk * 0.5 * Math.sin(wp), PI / 2 - 0.1] : pose.armR;
+  limb(0, -126, armL[0], armL[1], 33, 31);
+  const hand = limb(0, -126, armR[0], armR[1], 33, 31);
+  if (o.tie) { g.fillStyle = o.tie; g.beginPath(); g.moveTo(-6, -132); g.lineTo(6, -132); g.lineTo(3, -100); g.lineTo(0, -94); g.lineTo(-3, -100); g.closePath(); g.fill(); }
+  if (o.collar) { g.fillStyle = "#fff"; g.fillRect(-7, -134, 5, 14); g.fillRect(2, -134, 5, 14); }
+  if (o.prop) o.prop(hand[0], hand[1]);
+  // head
+  circle(0, -164, 27, P.white, o.color || P.ink, 6);
+  if (o.hair) { g.fillStyle = o.color || P.ink; g.beginPath(); g.arc(0, -168, 27, PI * 1.05, PI * 1.95); g.fill(); }
+  const lx = (o.look || 0) * 5, blink = ((t * 0.7 + (o.seed || 0)) % 3.1) < 0.12;
+  g.fillStyle = P.ink;
+  for (const ex of [-10, 10]) { g.beginPath(); g.ellipse(ex + lx, -167, 3.6, blink ? 0.8 : 5, 0, 0, PI * 2); g.fill(); }
+  const m = o.mouth || 0;
+  if (o.sad) { g.lineWidth = 3.5; g.beginPath(); g.arc(lx, -143, 8, PI * 1.15, PI * 1.85); g.stroke(); }
+  else if (m > 0.08) { g.beginPath(); g.ellipse(lx, -151, 7, 2 + 7 * m, 0, 0, PI * 2); g.fill(); }
+  else { g.lineWidth = 3.5; g.beginPath(); g.arc(lx, -156, 9, 0.25 * PI, 0.75 * PI); g.stroke(); }
+  g.restore();
+}
+
+// ---------- data ----------
+let D = null;
+async function load() {
+  const script = await (await fetch("script.json")).json();
+  const words = await (await fetch("words.json")).json();
+  const imgs = {};
+  for (const n of ["01-hero", "07-litigant", "08-signin"]) imgs[n] = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = `shots/${n}.png`; });
+  const LEAD = 0.7, GAP = 0.3, TAIL = 0.45, HOLD = 3.4;
+  let t = LEAD; const lines = []; const scenes = {};
+  script.scenes.forEach((s, si) => {
+    const sc = { id: s.id, start: si === 0 ? 0 : t - 0.35, lines: [] };
+    s.lines.forEach((text, li) => {
+      const key = `s${si}_${li}`, ws = words[key]; const dur = ws[ws.length - 1].t + ws[ws.length - 1].d;
+      const L = { key, text, start: t, end: t + dur, words: ws.map((w) => ({ ...w, at: t + w.t })) };
+      lines.push(L); sc.lines.push(L); t += dur + GAP;
+    });
+    t += TAIL - GAP; sc.end = t; scenes[s.id] = sc;
+  });
+  const order = script.scenes.map((s) => s.id);
+  order.forEach((id, i) => { if (i < order.length - 1) scenes[id].end = scenes[order[i + 1]].start; });
+  const total = t + HOLD; scenes[order[order.length - 1]].end = total + 1;
+  return { script, imgs, lines, scenes, order, total, captions: buildCaptions(lines) };
+}
+// time of a word in a scene's line: at("triage", 1, "80")
+function at(id, li, word, n = 0) {
+  const L = D.scenes[id].lines[li]; let k = 0;
+  for (const w of L.words) if (w.w.toLowerCase().replace(/[^a-z0-9.]/g, "").startsWith(word.toLowerCase())) { if (k++ === n) return w.at; }
+  console.log("word not found", id, li, word); return L.start;
+}
+function speaking(t) { for (const L of D.lines) if (t >= L.start && t <= L.end) { for (const w of L.words) if (t >= w.at && t <= w.at + w.d) return 0.35 + 0.65 * Math.abs(Math.sin((t - w.at) * 17)); return 0; } return 0; }
+
+function buildCaptions(lines) {
+  const out = [];
+  for (const L of lines) {
+    // merge spelled-out letters (B N S S -> BNSS)
+    const ws = []; for (const w of L.words) { const last = ws[ws.length - 1]; if (last && /^[A-Z]$/.test(w.w) && /^[A-Z]+$/.test(last.w)) { last.w += w.w; last.d = w.at + w.d - last.at; } else ws.push({ ...w }); }
+    let cur = [], pos = 0;
+    ws.forEach((w, i) => {
+      const idx = L.text.indexOf(w.w.split(" ")[0], pos); if (idx >= 0) pos = idx + w.w.length;
+      cur.push(w);
+      const next = L.text.slice(pos, pos + 2);
+      if (/^[,.?!:]/.test(next) || cur.length >= 5 || i === ws.length - 1) { out.push({ words: cur, start: cur[0].at - 0.05 }); cur = []; }
+    });
+  }
+  out.forEach((ch, i) => { const last = ch.words[ch.words.length - 1]; ch.end = Math.min(last.at + last.d + 0.45, out[i + 1] ? out[i + 1].start : 1e9); });
+  return out;
+}
+function drawCaption(t) {
+  const ch = D.captions.find((x) => t >= x.start && t < x.end); if (!ch) return;
+  const size = 34; const parts = ch.words.map((w) => w.w); const full = parts.join(" ");
+  const wd = tw(full, size, 800) + 44, x0 = (W - wd) / 2, y = 664;
+  const k = backOut(pr(t, ch.start, 0.18));
+  g.save(); scaleAt(W / 2, y, 0.85 + 0.15 * k);
+  rr(x0, y - 30, wd, 60, 18, "rgba(15,27,51,0.92)");
+  let x = x0 + 22;
+  ch.words.forEach((w, i) => { const on = t >= w.at - 0.03; const isNow = on && (i === ch.words.length - 1 || t < ch.words[i + 1].at - 0.03);
+    txt(w.w, x, y + 1, size, isNow ? P.gold : on ? P.white : "rgba(255,255,255,0.55)", 800); x += tw(w.w + " ", size, 800); });
+  g.restore();
+}
+
+// ---------- shared pieces ----------
+function background(t) {
+  g.fillStyle = P.cream; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(27,35,51,0.06)";
+  for (let y = 30; y < H; y += 40) for (let x = 30 + ((y / 40) % 2) * 20; x < W; x += 40) { g.beginPath(); g.arc(x, y, 1.6, 0, PI * 2); g.fill(); }
+  g.fillStyle = P.soft; g.fillRect(0, 602, W, H - 602);
+  g.strokeStyle = "rgba(27,35,51,0.25)"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 602); g.lineTo(W, 602); g.stroke();
+}
+const STEPS = ["Register", "Triage", "Schedule", "Re-plan", "Track"];
+function stepHeader(t, n, sc) {
+  const k = backOut(pr(t, sc.start + 0.15, 0.5));
+  g.save(); g.translate(-260 * (1 - k), 0);
+  circle(70, 70, 36, P.gold, P.ink, 4); txt(String(n), 70, 72, 36, P.navy, 900, "center");
+  txt(`STEP ${n}`, 120, 52, 18, "rgba(27,35,51,0.6)", 800); txt(STEPS[n - 1], 120, 84, 38, P.ink, 900);
+  g.restore();
+  // tracker
+  const x0 = 760; STEPS.forEach((s, i) => { const x = x0 + i * 96, on = i === n - 1, done = i < n - 1;
+    circle(x, 40, 15, on ? P.gold : done ? P.navy : P.white, P.ink, 3); txt(done ? "✓" : String(i + 1), x, 41, 15, on ? P.navy : done ? P.white : P.ink, 900, "center");
+    txt(s, x, 72, 14, on ? P.ink : "rgba(27,35,51,0.55)", on ? 800 : 600, "center");
+    if (i < 4) { g.strokeStyle = done ? P.navy : "rgba(27,35,51,0.25)"; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 18, 40); g.lineTo(x + 78, 40); g.stroke(); } });
+}
+function simBadge() { const s = "Simulated data"; const w = tw(s, 14, 700) + 22; rr(W - w - 16, 92, w, 26, 13, "rgba(15,27,51,0.08)"); txt(s, W - w - 5, 106, 14, "rgba(27,35,51,0.7)", 700); }
+function guide(t, x, pose, opts = {}) { stick({ x, y: 600, s: opts.s || 1, t, pose, tie: P.gold, mouth: speaking(t), look: opts.look || 0, seed: 1, ...opts }); }
+function fileCard(x, y, w, h, label, color, sub) { rr(x, y, w, h, 10, P.paper, P.ink, 2.5); g.fillStyle = color; g.fillRect(x + 2, y + 2, 10, h - 4); if (label) txt(label, x + 22, y + h / 2 - (sub ? 9 : 0), 18, P.ink, 800); if (sub) txt(sub, x + 22, y + h / 2 + 13, 14, "rgba(27,35,51,0.7)", 600); }
+function stamp(t, at0, x, y, label, color, rot = -0.12, size = 34) { pop(t, at0, (s) => { scaleAt(x, y, 1.6 - 0.6 * Math.min(1, s)); g.translate(x, y); g.rotate(rot); const w = tw(label, size, 900) + 36; rr(-w / 2, -32, w, 64, 12, "rgba(255,255,255,0.9)", color, 6); txt(label, 0, 2, size, color, 900, "center"); }, 0.3); }
+
+// ---------- scenes ----------
+const SCENES = {
+  intro(t, sc) {
+    background(t);
+    const tau = t - sc.start, walkEnd = 1.4;
+    const x = lerp(-120, 330, ease(tau / walkEnd));
+    const pose = tau < walkEnd ? null : t < at("intro", 0, "show") ? POSE.wave(t) : POSE.pointR(t, -0.45);
+    guide(t, x, pose || POSE.idle(t), { walk: tau < walkEnd ? 1 : 0, walkPhase: tau * 9, s: 1.25 });
+    if (tau > walkEnd - 0.2 && t < at("intro", 0, "show")) pop(t, sc.start + walkEnd - 0.2, (s) => { scaleAt(420, 300, s); rr(380, 250, 120, 60, 22, P.white, P.ink, 3); txt("Hi! 👋", 440, 281, 26, P.ink, 800, "center"); });
+    pop(t, at("intro", 0, "docketiq"), (s) => { scaleAt(800, 300, s); txt("Docket", 610, 300, 112, P.navy, 900); txt("IQ", 610 + tw("Docket", 112, 900), 300, 112, P.gold, 900); });
+    pop(t, at("intro", 0, "docketiq") + 0.35, (s) => { scaleAt(800, 390, s); pill(800, 390, "Legal-aid triage · fair cause lists", P.navy, P.white, 22); });
+    pop(t, at("intro", 0, "two"), (s) => { scaleAt(800, 452, s); pill(800, 452, "⏱  under 2 minutes", P.gold, P.navy, 22); });
+    for (let i = 0; i < 14; i++) { const k = pr(t, at("intro", 0, "docketiq"), 1.2); if (k > 0 && k < 1) { const a = i / 14 * PI * 2; const r = 120 + 260 * ease(k); circle(800 + Math.cos(a) * r * 1.4, 290 + Math.sin(a) * r * 0.6, 6 * (1 - k), i % 2 ? P.gold : P.blue); } }
+  },
+
+  problem(t, sc) {
+    background(t);
+    const l2 = sc.lines[2].start - 0.2;
+    const fade = 1 - ease(pr(t, l2, 0.4));
+    if (fade > 0) {
+      g.save(); g.globalAlpha = fade;
+      // courthouse
+      const cx = 60; g.fillStyle = P.paper; g.strokeStyle = P.ink; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(cx, 250); g.lineTo(cx + 170, 170); g.lineTo(cx + 340, 250); g.closePath(); g.fill(); g.stroke();
+      rr(cx, 250, 340, 28, 4, P.paper, P.ink); for (let i = 0; i < 5; i++) rr(cx + 22 + i * 64, 285, 26, 280, 4, P.paper, P.ink);
+      rr(cx - 10, 565, 360, 37, 4, P.paper, P.ink); txt("DISTRICT COURT", cx + 170, 264, 16, P.ink, 900, "center");
+      // desk + pile
+      rr(560, 470, 360, 22, 6, "#C9A46B", P.ink); g.fillStyle = "#C9A46B"; g.fillRect(580, 492, 14, 110); g.fillRect(886, 492, 14, 110);
+      const sinkK = ease(pr(t, at("problem", 1, "sink"), 1.4));
+      for (let i = 0; i < 9; i++) fileCard(640 + (i % 2) * 6, 440 - i * 22, 170, 26, "", [P.blue, P.amber, P.grey][i % 3]);
+      // Sushila's file
+      if (t > at("problem", 1, "sushila") - 0.1) {
+        const y = lerp(220, 445, sinkK), glow = 0.5 + 0.5 * Math.sin(t * 8);
+        g.save(); g.globalAlpha = fade * (1 - 0.6 * sinkK); fileCard(626, y - 6, 200, 38, "Sushila", P.red); g.restore();
+        if (sinkK > 0.2) for (let i = 0; i < 3; i++) fileCard(642, 220 + i * 24 + (1 - sinkK) * 30, 170, 26, "", [P.amber, P.grey, P.blue][i]);
+        pop(t, at("problem", 1, "sushila"), (s) => { scaleAt(990, 230, s); rr(905, 175, 330, 110, 18, P.white, P.red, 4); txt("Sushila · undertrial", 925, 205, 20, P.ink, 800);
+          const days = Math.round(640 * ease(pr(t, at("problem", 1, "spent"), at("problem", 1, "jail") - at("problem", 1, "spent") + 0.2)));
+          txt(`${days} days`, 925, 250, 40, P.red, 900); txt("in jail", 925 + tw(`${days} days`, 40, 900) + 12, 254, 20, P.ink, 700); });
+        if (glow > 0.9 && sinkK < 0.05) circle(726, y + 13, 4, P.gold);
+      }
+      // clerk sorting by hand
+      const sortPhase = (t * 2.2) % 1, flying = t < at("problem", 1, "sushila");
+      if (flying) { const side = Math.floor(t * 2.2) % 2 ? 1 : -1; const fx = lerp(720, 720 + side * 170, sortPhase), fy = 330 - Math.sin(sortPhase * PI) * 120; fileCard(fx - 40, fy, 80, 22, "", side > 0 ? P.amber : P.blue); }
+      stick({ x: 480, y: 600, t, s: 1, pose: flying ? { armL: [PI / 2 + 0.3, PI / 2], armR: [-0.4 + 0.6 * Math.sin(t * 13.8), -0.5 + 0.5 * Math.sin(t * 13.8)] } : POSE.idle(t), seed: 2, sad: !flying, color: "#5A4632" });
+      pop(t, at("problem", 0, "hand"), (s) => { scaleAt(480, 360, s); pill(480, 360, "✋ sorted by hand", P.white, P.ink, 20); });
+      g.restore();
+    }
+    // empty morning vs packed afternoon
+    if (t > l2) {
+      const k1 = backOut(pr(t, l2 + 0.15, 0.5)), k2 = backOut(pr(t, at("problem", 2, "then") - 0.1, 0.5));
+      g.save(); scaleAt(330, 360, k1); rr(80, 150, 500, 400, 22, P.paper, P.ink); txt("☀ 10:30 AM", 110, 190, 26, P.ink, 900); pill(470, 190, "EMPTY", P.blue, P.white, 18);
+      for (let i = 0; i < 3; i++) rr(140, 300 + i * 70, 380, 18, 6, "#C9A46B", P.ink, 2);
+      const tumble = (t * 0.25) % 1; g.save(); g.translate(120 + tumble * 420, 520); g.rotate(t * 4); g.strokeStyle = "#8B6B3A"; g.lineWidth = 3; for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(0, 0, 16, j, j + 2.2); g.stroke(); } g.restore(); g.restore();
+      g.save(); scaleAt(950, 360, k2); rr(700, 150, 500, 400, 22, P.paper, P.ink); txt("🌇 3:30 PM", 730, 190, 26, P.ink, 900); pill(1090, 190, "OVERFLOW!", P.red, P.white, 18);
+      for (let i = 0; i < 12; i++) stick({ x: 760 + (i % 6) * 72 + Math.sin(t * 9 + i) * 5, y: 380 + Math.floor(i / 6) * 150, s: 0.55, t: t + i, seed: i, pose: POSE.worry(t + i), color: i % 3 ? P.ink : "#5A4632" });
+      g.restore();
+    }
+    guide(t, 1180, t > l2 ? POSE.shrug(t) : POSE.worry(t), { s: 0.95, look: -1, flip: false });
+  },
+
+  register(t, sc) {
+    background(t);
+    const l1 = sc.lines[1].start;
+    if (t < l1 + 0.3) {
+      // five steps preview
+      const a = 1 - ease(pr(t, l1, 0.3));
+      g.save(); g.globalAlpha = a;
+      STEPS.forEach((s, i) => pop(t, sc.lines[0].start + 0.15 * i + 0.3, (k) => { const x = 220 + i * 210; scaleAt(x, 300, k); circle(x, 300, 62, i % 2 ? P.white : P.gold, P.ink, 4); txt(String(i + 1), x, 302, 46, P.navy, 900, "center"); txt(s, x, 400, 26, P.ink, 800, "center"); }));
+      g.restore();
+      guide(t, 640, POSE.cheer(t), { s: 0.8, y: 600 });
+      return;
+    }
+    stepHeader(t, 1, { start: l1 - 0.15 }); simBadge();
+    // laptop
+    rr(470, 190, 470, 290, 16, P.navy, P.ink, 4); rr(430, 480, 550, 22, 8, "#C7CEDB", P.ink, 3);
+    const msg = "My sister has been in jail for 640 days in a theft case. The maximum sentence is 3 years. We are SC and have a BPL card.";
+    const k = ease(pr(t, at("register", 1, "types"), at("register", 1, "plain") - at("register", 1, "types") + 0.6));
+    const shown = msg.slice(0, Math.floor(msg.length * k));
+    g.font = `600 21px ${FONT}`; g.fillStyle = P.white; let line = "", y = 230;
+    for (const word of shown.split(" ")) { const n = line ? line + " " + word : word; if (g.measureText(n).width > 410) { g.fillText(line, 495, y); y += 32; line = word; } else line = n; }
+    g.textBaseline = "middle"; g.fillText(line + (Math.sin(t * 10) > 0 && k < 1 ? "▌" : ""), 495, y);
+    txt("What happened? (in plain words)", 495, 205 - 30, 15, "rgba(27,35,51,0.7)", 700);
+    stick({ x: 330, y: 600, t, s: 1.05, pose: t < at("register", 1, "plain") + 0.6 ? POSE.type(t) : POSE.pointR(t, -0.6), tie: P.gold, mouth: speaking(t), seed: 1, look: 1 });
+    pop(t, l1 + 0.2, (s) => { scaleAt(330, 300, s); pill(330, 300, "Legal-aid desk", P.white, P.ink, 18); });
+    const chips = [["⚖ Bail / undertrial", P.navy, P.white], ["⛓ 640 days in custody", P.white, P.ink], ["⏳ Max sentence 3 yrs", P.white, P.ink], ["SC/ST", P.white, P.ink], ["BPL", P.white, P.ink]];
+    const c0 = at("register", 2, "case"), c1 = at("register", 2, "facts") + 0.3;
+    chips.forEach(([label, bg, fg], i) => pop(t, c0 + (c1 - c0) * (i / (chips.length - 1)), (s) => { const y = 220 + i * 66; scaleAt(1000, y, s); chip(980, y, label, bg, fg, 21); }));
+  },
+
+  triage(t, sc) {
+    background(t); stepHeader(t, 2, sc); simBadge();
+    fileCard(70, 170, 330, 70, "Sushila Nayak", P.red, "Undertrial · 640 days · max 3 yrs");
+    const items = [["Days in jail", 25], ["BNSS 479: eligible now", 25], ["In custody", 8], ["SC/ST", 6], ["BPL", 6], ["Pending 21 months", 4], ["Legal-aid case", 6]];
+    const a0 = at("triage", 0, "every", 1), a1 = at("triage", 1, "80");
+    let val = 0; const times = items.map((_, i) => a0 + (a1 - a0 - 0.2) * (i / (items.length - 1)));
+    items.forEach(([label, pts], i) => { if (t >= times[i]) val += pts; pop(t, times[i], (s) => { const y = 160 + i * 56; scaleAt(1060, y, s);
+      const hi = label.startsWith("BNSS") && t > at("triage", 1, "section") - 0.1 ? 0.5 + 0.5 * Math.sin(t * 10) : 0;
+      rr(890, y - 22, 340, 44, 22, hi ? `rgba(224,165,38,${0.4 + 0.5 * hi})` : P.white, P.ink, 2.5); txt(`+${pts}`, 912, y + 1, 22, P.red, 900); txt(label, 970, y + 1, 19, P.ink, 700); }); });
+    // gauge
+    const shown = val ? lerp(0, val, 1) : 0, cx = 640, cy = 470, R = 190;
+    const disp = D._g = lerp(D._g || 0, shown, 0.12);
+    g.lineCap = "round"; g.lineWidth = 34; g.strokeStyle = P.soft; g.beginPath(); g.arc(cx, cy, R, PI, 2 * PI); g.stroke();
+    const col = disp >= 45 ? P.red : disp >= 25 ? P.amber : P.blue;
+    g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, R, PI, PI + PI * disp / 100); g.stroke(); g.lineCap = "butt";
+    for (const [v, l] of [[0, "0"], [25, "25"], [45, "45"], [100, "100"]]) { const a = PI + PI * v / 100; txt(l, cx + Math.cos(a) * (R + 42), cy + Math.sin(a) * (R + 42), 16, "rgba(27,35,51,0.6)", 700, "center"); }
+    const na = PI + PI * disp / 100; g.strokeStyle = P.ink; g.lineWidth = 7; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(na) * (R - 40), cy + Math.sin(na) * (R - 40)); g.stroke(); circle(cx, cy, 14, P.ink);
+    txt(String(Math.round(disp)), cx, cy - 92, 84, col, 900, "center"); txt("urgency score", cx, cy + 36, 18, "rgba(27,35,51,0.7)", 700, "center");
+    stamp(t, a1 + 0.1, 640, 560, "HIGH · heard first", P.red, -0.06, 30);
+    guide(t, 210, t > a1 + 0.2 ? POSE.cheer(t) : POSE.pointR(t, -0.35), { s: 1, look: 1 });
+  },
+
+  schedule(t, sc, replan = false) {
+    background(t); stepHeader(t, replan ? 4 : 3, sc); simBadge();
+    const bx = 200, by = 150, bw = 1050, laneH = 110, x0 = 330, x1 = bx + bw - 20;
+    rr(bx, by, bw, laneH * 3 + 50, 18, P.paper, P.ink);
+    const tx = (m) => x0 + (m - 630) / 360 * (x1 - x0);
+    ["10:30", "11:30", "12:30", "1:30", "2:30", "3:30", "4:30"].forEach((s, i) => txt(s, tx(630 + i * 60), by + 25, 14, "rgba(27,35,51,0.55)", 700, "center"));
+    g.fillStyle = "rgba(27,35,51,0.07)"; g.fillRect(tx(810), by + 45, tx(840) - tx(810), laneH * 3);
+    txt("LUNCH", (tx(810) + tx(840)) / 2, by + 45 + laneH * 1.5, 12, "rgba(27,35,51,0.45)", 800, "center");
+    const lanes = [["Court 1", "criminal"], ["Court 2", "criminal"], ["Court 3", "family"]];
+    const lawyers = [["S. Das", P.ink], ["R. Behera", "#5A4632"], ["A. Sahu", "#3D5A80"]];
+    const clickAt = replan ? at("replan", 1, "one") + 0.2 : 1e9, moveK = ease(pr(t, clickAt + 0.3, 1.1));
+    const absentAt = replan ? at("replan", 0, "absent") : 1e9;
+    lanes.forEach(([n, skill], i) => { const y = by + 45 + i * laneH; g.strokeStyle = "rgba(27,35,51,0.15)"; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + bw, y); g.stroke();
+      txt(n, bx + 18, y + 30, 19, P.ink, 900); pill(bx + 68, y + 62, skill, P.soft, P.ink, 13);
+      const gone = i === 1 && t > absentAt; const lk = gone ? ease(pr(t, absentAt + 0.3, 0.8)) : 0;
+      g.save(); g.globalAlpha = (1 - lk * 0.75) * (gone ? 1 - moveK : 1);
+      stick({ x: bx + 118 - lk * 60, y: y + 100, s: 0.42, t: t + i, seed: i + 3, color: lawyers[i][1], pose: gone ? POSE.worry(t) : POSE.idle(t + i) }); g.restore();
+      if (gone && moveK > 0) { stick({ x: lerp(bx - 20, bx + 118, moveK), y: y + 100, s: 0.42, t: t + 5, seed: 11, color: P.green, walk: moveK < 1 ? 1 : 0, walkPhase: t * 10, pose: POSE.idle(t) });
+        if (moveK >= 1) pop(t, clickAt + 1.4, (s2) => { scaleAt(112, y + 30, s2); pill(112, y + 30, "P. Mohanty steps in ✓", P.green, P.white, 12); }); }
+      if (gone && moveK < 1) pop(t, absentAt, (s) => { scaleAt(bx + 118, y + 20, s); txt("🤒", bx + 98, y + 46, 22, P.ink, 400, "center"); pill(150, y + 30, "lawyer absent", P.red, P.white, 12); });
+    });
+    // cases: [lane, start, dur, color, name]
+    const base = [[0, 630, 25, P.red, "Sushila 80"], [1, 630, 25, P.red, "Ramesh 59"], [2, 630, 35, P.amber, "Gita 41"], [0, 660, 30, P.amber, "Bijay 38"], [1, 660, 30, P.amber, "Anil 35"],
+      [2, 670, 40, P.blue, "Kabita 22"], [0, 695, 30, P.blue, "Manoj 18"], [1, 695, 45, P.blue, "Ajit 21"], [2, 715, 40, P.blue, "Tapan 15"], [0, 730, 45, P.blue, "Minati 17"], [1, 745, 30, P.blue, "Jyoti 12"], [2, 760, 35, P.blue, "Suresh 10"]];
+    const after = [[0, 630, 65], [1, 630, 25], [2, 630, 35], [0, 700, 30], [1, 660, 30], [2, 670, 40], [0, 735, 30], [1, 695, 45], [2, 715, 40], [0, 770, 45], [1, 745, 30], [2, 760, 35]];
+    const a0 = replan ? -1 : sc.start + 0.6, a1 = replan ? -1 : at("schedule", 1, "skill");
+    const lateAt = replan ? at("replan", 0, "late") : 1e9;
+    base.forEach(([lane, st, du, col, name], i) => {
+      let L = lane, S = st, Du = du;
+      if (replan) { if (i === 0 && t > lateAt) Du = lerp(du, 65, ease(pr(t, lateAt, 0.7))); if (moveK > 0) { L = lerp(lane, after[i][0], moveK); S = lerp(st, after[i][1], moveK); Du = lerp(Du, after[i][2], moveK); } }
+      const arr = replan ? 1 : ease(pr(t, a0 + (a1 - a0) * (i / base.length), 0.55));
+      if (arr <= 0) return;
+      const tx0 = tx(S), y = by + 45 + L * laneH + 18, w = tx(S + Du) - tx(S) - 4;
+      const fx = lerp(-200, tx0, arr), fy = lerp(560, y, arr);
+      const clash = replan && t > lateAt && moveK < 0.5 && ((i === 3 && lane === 0) || (lane === 1 && t > absentAt && i !== 1 && false));
+      const struck = replan && lane === 1 && t > absentAt && moveK < 0.5;
+      rr(fx, fy, w, laneH - 36, 10, struck ? "#E6E8EE" : P.white, clash ? P.red : P.ink, clash ? 4 : 2.5);
+      g.fillStyle = col; g.fillRect(fx + 2, fy + 2, 8, laneH - 40);
+      if (w > 44) { txt(name.split(" ")[0], fx + 15, fy + 26, w > 70 ? 15 : 13, P.ink, 800); txt(name.split(" ")[1], fx + 15, fy + 48, 13, col, 900); }
+      if (replan && i === 0 && t > lateAt && moveK < 1) pop(t, lateAt, (s) => { scaleAt(fx + w - 10, fy - 6, s); pill(fx + w - 10, fy - 8, "⏰ +40 min", P.red, P.white, 14); });
+    });
+    if (!replan) {
+      // the lawyer who tries to be in two rooms
+      const tryAt = at("schedule", 2, "two");
+      if (t > tryAt - 0.6) {
+        const k = ease(pr(t, tryAt - 0.6, 0.6)), gx = tx(700), y1 = by + 45 + laneH * 0.5 + 40, y2 = by + 45 + laneH * 1.5 + 40;
+        stick({ x: gx, y: y1 + 30, s: 0.5, t, seed: 9, color: P.ink, pose: POSE.idle(t) });
+        g.save(); g.globalAlpha = 0.45 * k * (1 - ease(pr(t, at("schedule", 2, "once") + 0.3, 0.4))); stick({ x: gx + 30, y: lerp(y1, y2, k) + 30, s: 0.5, t, seed: 9, color: P.ink, pose: POSE.idle(t) }); g.restore();
+        stamp(t, tryAt + 0.15, gx + 30, y2 - 10, "✗ NOT ALLOWED", P.red, 0.1, 22);
+      }
+      stamp(t, at("schedule", 2, "once") + 0.25, 1050, 560, "✓ Clash-free", P.green, -0.08, 32);
+      guide(t, 105, POSE.pointR(t, -0.5), { s: 0.85, look: 1 });
+    } else {
+      // re-plan button + log
+      const bxc = 720, byc = 585; const press = pr(t, clickAt, 0.25), down = press > 0 && press < 1 ? 0.9 : 1;
+      pop(t, sc.lines[1].start - 0.2, (s) => { scaleAt(bxc, byc, s * down); rr(bxc - 120, byc - 30, 240, 60, 30, P.gold, P.ink, 4); txt("↻ Re-plan", bxc, byc + 1, 26, P.navy, 900, "center"); });
+      if (press > 0 && press < 1) circle(bxc, byc, 40 + press * 90, null, `rgba(224,165,38,${1 - press})`, 5);
+      const logAt = at("replan", 1, "logged");
+      pop(t, logAt - 0.6, (s) => { g.translate(0, (1 - s) * 40); rr(930, 380, 300, 150, 16, P.navy); txt("📋 Change log", 950, 405, 18, P.gold, 800);
+        [["10:55", "moved · hearing overran"], ["11:00", "moved · advocate absent"], ["+ 6", "more, each with a reason"]].forEach(([a, b], i) => { if (t > logAt - 0.4 + i * 0.35) { txt(a, 950, 440 + i * 30, 15, P.white, 800); txt(b, 1010, 440 + i * 30, 15, "rgba(255,255,255,0.8)", 600); } }); });
+      guide(t, 105, t > clickAt - 0.5 && t < clickAt + 0.6 ? POSE.pointR(t, 0.1) : POSE.idle(t), { s: 0.85, look: 1 });
+    }
+  },
+  replan(t, sc) { SCENES.schedule(t, sc, true); },
+
+  track(t, sc) {
+    background(t); stepHeader(t, 5, sc); simBadge();
+    // 45 simulated cases
+    pop(t, at("track", 0, "45"), (s) => { scaleAt(330, 170, s); for (let i = 0; i < 45; i++) { const x = 120 + (i % 15) * 28, y = 145 + Math.floor(i / 15) * 26; rr(x, y, 20, 18, 4, [P.red, P.amber, P.blue][i % 7 < 1 ? 0 : i % 7 < 3 ? 1 : 2], P.ink, 1.5); } txt("45 simulated cases · same day, two lists", 120, 240, 17, P.ink, 700); });
+    const card = (x, title, mLabel, mVal, dLabel, dVal, max, aM, aD, unit) => {
+      rr(x, 270, 520, 270, 22, P.paper, P.ink); txt(title, x + 26, 305, 24, P.ink, 900);
+      const kM = ease(pr(t, aM, 0.5)), kD = ease(pr(t, aD, 0.5)), bw = 300;
+      txt("Manual list", x + 26, 370, 18, "rgba(27,35,51,0.7)", 700); rr(x + 26, 385, bw, 34, 10, P.soft); if (kM) rr(x + 26, 385, Math.max(10, bw * (mVal / max) * kM), 34, 10, P.grey);
+      if (kM > 0) txt((mVal * kM).toFixed(unit ? 1 : 0) + (unit || ""), x + 26 + bw + 16, 403, 30, P.ink, 900);
+      txt("DocketIQ", x + 26, 455, 18, P.ink, 800); rr(x + 26, 470, bw, 34, 10, P.soft); if (kD) rr(x + 26, 470, Math.max(10, bw * (dVal / max) * kD), 34, 10, P.gold);
+      txt(kD ? (dVal).toFixed(unit ? 1 : 0) + (unit || "") : "", x + 26 + bw + 16, 488, 30, P.gold, 900);
+    };
+    card(90, "⏱ Urgent-case wait", "Manual", 3.9, "DocketIQ", 0.5, 3.9, at("track", 1, "3.9"), at("track", 1, "half"), " h");
+    card(670, "👥 Lawyer double-bookings", "Manual", 16, "DocketIQ", 0, 16, at("track", 2, "16"), at("track", 2, "zero"), "");
+    txt("Bhubaneswar · seed 2026 · computed by our engine", 640, 570, 16, "rgba(27,35,51,0.6)", 700, "center");
+    guide(t, 1200, t > at("track", 2, "zero") ? POSE.cheer(t) : POSE.pointL(t), { s: 0.7, look: -1 });
+  },
+
+  litigant(t, sc) {
+    background(t); simBadge();
+    const img = D.imgs["07-litigant"], ph = 470, pw = ph * img.width / img.height, px = 820, py = 80 + (1 - backOut(pr(t, sc.start + 0.2, 0.6))) * 500;
+    rr(px - 14, py - 14, pw + 28, ph + 28, 40, "#0B0F18");
+    g.save(); g.beginPath(); g.roundRect(px, py, pw, ph, 28); g.clip(); g.drawImage(img, 0, 0, img.width, img.width * ph / pw, px, py, pw, ph); g.restore();
+    stick({ x: 470, y: 600, t, s: 1.1, seed: 4, hair: true, color: "#5A4632", pose: POSE.pointR(t, -0.3), mouth: 0 });
+    stick({ x: 600, y: 600, t, s: 0.65, seed: 6, color: "#3D5A80", pose: POSE.cheer(t * 0.6) });
+    pop(t, at("litigant", 0, "odia"), (s) => { scaleAt(330, 230, s); pill(330, 230, "ଓଡ଼ିଆ", P.gold, P.navy, 26); });
+    pop(t, at("litigant", 0, "english"), (s) => { scaleAt(330, 290, s); pill(330, 290, "English", P.navy, P.white, 24); });
+    txt("Hearing date and time, on any phone", 120, 140, 26, P.ink, 800);
+    for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; g.globalAlpha = 1 - k; txt("♥", 560 + i * 40, 380 - k * 120, 28, P.red, 900); g.globalAlpha = 1; }
+  },
+
+  site(t, sc) {
+    background(t);
+    const sx = 330, sy = 120, sw = 860, sh = sw * 9 / 16;
+    rr(sx - 18, sy - 18, sw + 36, sh + 36, 18, P.navy, P.ink, 4); rr(sx - 70, sy + sh + 18, sw + 140, 22, 8, "#C7CEDB", P.ink, 3);
+    const l1 = sc.lines[1].start;
+    let img, crop;
+    if (t < l1 - 0.1) { img = D.imgs["08-signin"]; crop = [0, 0, 2560]; } else { img = D.imgs["01-hero"]; crop = [0, 300, 1600]; }
+    g.drawImage(img, crop[0], crop[1], crop[2], crop[2] * 9 / 16, sx, sy, sw, sh);
+    const map = (bx, by2, bw, bh) => [sx + (bx - crop[0]) / crop[2] * sw, sy + (by2 - crop[1]) / (crop[2] * 9 / 16) * sh, bw / crop[2] * sw, bh / (crop[2] * 9 / 16) * sh];
+    if (t < l1 - 0.1) {
+      const cards = [[32, 496, 600, 656, "judge"], [664, 496, 600, 656, "legal"], [1296, 496, 600, 656, "registrar"], [1928, 496, 600, 656, "litigant"]];
+      let active = -1; cards.forEach((cd, i) => { if (t > at("site", 0, cd[4]) - 0.1) active = i; });
+      if (active >= 0) { const [x, y, w, h] = map(...cards[active].slice(0, 4)); const pulse = 1 + 0.03 * Math.sin(t * 10); g.save(); scaleAt(x + w / 2, y + h / 2, pulse); rr(x - 4, y - 4, w + 8, h + 8, 14, null, P.gold, 6); g.restore(); }
+      guide(t, 170, active >= 0 ? POSE.pointR(t, -0.55) : POSE.idle(t), { s: 1, look: 1 });
+    } else {
+      const [x, y, w, h] = map(446, 914, 504, 96); const pulse = 1 + 0.05 * Math.sin(t * 9);
+      g.save(); scaleAt(x + w / 2, y + h / 2, pulse); rr(x - 5, y - 5, w + 10, h + 10, 14, null, P.gold, 6); g.restore();
+      pop(t, at("site", 1, "no"), (s) => { scaleAt(x + w / 2, y - 40, s); pill(x + w / 2, y - 40, "No login needed ✓", P.green, P.white, 18); });
+      guide(t, 170, POSE.pointR(t, -0.2), { s: 1, look: 1 });
+    }
+  },
+
+  end(t, sc) {
+    background(t);
+    // judge at the bench
+    const jx = 760, decide = at("end", 0, "decides"), judgeW = at("end", 0, "judge");
+    const raise = ease(pr(t, judgeW - 0.3, 0.3)), bang = pr(t, decide, 0.12);
+    const ang = bang > 0 ? lerp(-1.9, 0.2, ease(bang)) : lerp(0.2, -1.9, raise);
+    stick({ x: jx, y: 520, t, s: 1.05, robe: true, collar: true, seed: 7, color: P.ink,
+      pose: { armL: [PI / 2 + 0.3, PI / 2 + 0.1], armR: [ang * 0.5 - 0.2, ang] },
+      prop: (hx, hy) => { g.save(); g.translate(hx, hy); g.rotate(ang + PI / 2); g.fillStyle = "#7A5230"; g.fillRect(-4, -4, 8, 30); g.fillRect(-16, 22, 32, 16); g.restore(); } });
+    rr(560, 440, 400, 162, 10, "#8B5E34", P.ink, 4); rr(690, 470, 140, 40, 6, "#E9D8A6", P.ink, 2); txt("JUDGE", 760, 491, 18, P.ink, 900, "center");
+    if (bang >= 1 && t < decide + 0.5) { for (let i = 0; i < 6; i++) { const a = -PI / 2 + (i - 2.5) * 0.35; g.strokeStyle = P.gold; g.lineWidth = 5; g.beginPath(); g.moveTo(870 + Math.cos(a) * 30, 440 + Math.sin(a) * 30); g.lineTo(870 + Math.cos(a) * 70, 440 + Math.sin(a) * 70); g.stroke(); } }
+    stamp(t, decide + 0.05, 760, 250, "The judge decides ✓", P.green, -0.06, 30);
+    pop(t, at("end", 0, "simulated"), (s) => { scaleAt(760, 160, s); pill(760, 160, "All cases simulated", P.white, P.ink, 20); });
+    guide(t, 260, POSE.wave(t), { s: 1, look: 1 });
+    // final card
+    const fk = ease(pr(t, sc.lines[0].end + 0.4, 0.6));
+    if (fk > 0) { g.save(); g.translate(0, (1 - fk) * H); g.fillStyle = P.navy; g.fillRect(0, 0, W, H);
+      txt("Docket", 640 - tw("DocketIQ", 100, 900) / 2, 280, 100, P.white, 900); txt("IQ", 640 - tw("DocketIQ", 100, 900) / 2 + tw("Docket", 100, 900), 280, 100, P.gold, 900);
+      txt("Legal-aid triage & clash-free cause lists for Odisha's district courts", 640, 360, 26, "rgba(255,255,255,0.85)", 600, "center");
+      txt("docket-iq-psi.vercel.app", 640, 420, 32, P.gold, 800, "center");
+      txt("Team DOCKET_IQ · ITER, SOA · TX-LAW-01 · all cases simulated", 640, 470, 18, "rgba(255,255,255,0.6)", 600, "center");
+      stick({ x: 1080, y: 640, s: 0.8, t, pose: POSE.wave(t), tie: P.gold, color: P.white, seed: 1 });
+      g.restore(); }
+  },
+};
+
+// ---------- frame ----------
+function frame(t) {
+  const ids = D.order; let i = ids.findIndex((id) => t >= D.scenes[id].start && t < D.scenes[id].end); if (i < 0) i = ids.length - 1;
+  const sc = D.scenes[ids[i]];
+  SCENES[ids[i]](t, sc);
+  // wipe transition
+  const k = (t - sc.start) / 0.45;
+  if (i > 0 && k < 1) { const x = lerp(0, W + 300, ease(k)); g.fillStyle = P.navy; g.beginPath(); g.moveTo(x - 300, 0); g.lineTo(W + 400, 0); g.lineTo(W + 400, H); g.lineTo(x - 500, H); g.closePath(); g.fill(); g.fillStyle = P.gold; g.beginPath(); g.moveTo(x - 330, 0); g.lineTo(x - 300, 0); g.lineTo(x - 500, H); g.lineTo(x - 530, H); g.closePath(); g.fill(); }
+  if (t < 0.4) { g.fillStyle = `rgba(15,27,51,${1 - t / 0.4})`; g.fillRect(0, 0, W, H); }
+  drawCaption(t);
+  g.fillStyle = "rgba(27,35,51,0.12)"; g.fillRect(0, H - 5, W, 5); g.fillStyle = P.gold; g.fillRect(0, H - 5, W * Math.min(1, t / D.total), 5);
+}
+
+// ---------- sound: music bed + effects (all synthesised) ----------
+function sfxEvents() {
+  const e = [];
+  D.order.forEach((id, i) => { if (i) e.push(["whoosh", D.scenes[id].start]); });
+  const pops = [at("intro", 0, "docketiq"), at("intro", 0, "two"), at("problem", 0, "hand"), at("problem", 1, "sushila"), at("problem", 2, "empty"), at("problem", 2, "overflow"),
+    at("litigant", 0, "odia"), at("litigant", 0, "english"), at("site", 1, "no"), at("end", 0, "simulated")];
+  const c0 = at("register", 2, "case"), c1 = at("register", 2, "facts") + 0.3; for (let i = 0; i < 5; i++) pops.push(c0 + (c1 - c0) * i / 4);
+  const a0 = at("triage", 0, "every", 1), a1 = at("triage", 1, "80"); for (let i = 0; i < 7; i++) pops.push(a0 + (a1 - a0 - 0.2) * i / 6);
+  pops.forEach((t) => e.push(["pop", t]));
+  [a1 + 0.1, at("schedule", 2, "two") + 0.15, at("schedule", 2, "once") + 0.25, at("end", 0, "decides")].forEach((t) => e.push(["thud", t]));
+  e.push(["click", at("replan", 1, "one") + 0.2]);
+  e.push(["chime", at("track", 2, "zero")]);
+  return e;
+}
+function synth(ac, out, kind, when) {
+  const o = ac.createOscillator(), gn = ac.createGain(); o.connect(gn); gn.connect(out);
+  if (kind === "pop") { o.type = "sine"; o.frequency.setValueAtTime(900, when); o.frequency.exponentialRampToValueAtTime(380, when + 0.09); gn.gain.setValueAtTime(0.0001, when); gn.gain.exponentialRampToValueAtTime(0.12, when + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, when + 0.14); o.start(when); o.stop(when + 0.16); }
+  else if (kind === "thud") { o.type = "triangle"; o.frequency.setValueAtTime(160, when); o.frequency.exponentialRampToValueAtTime(55, when + 0.18); gn.gain.setValueAtTime(0.0001, when); gn.gain.exponentialRampToValueAtTime(0.3, when + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, when + 0.3); o.start(when); o.stop(when + 0.32); }
+  else if (kind === "click") { o.type = "square"; o.frequency.setValueAtTime(1400, when); gn.gain.setValueAtTime(0.05, when); gn.gain.exponentialRampToValueAtTime(0.0001, when + 0.05); o.start(when); o.stop(when + 0.06); }
+  else if (kind === "chime") { o.type = "sine"; o.frequency.setValueAtTime(1046, when); gn.gain.setValueAtTime(0.0001, when); gn.gain.exponentialRampToValueAtTime(0.1, when + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, when + 0.9); o.start(when); o.stop(when + 1);
+    const o2 = ac.createOscillator(); o2.frequency.value = 1568; o2.connect(gn); o2.start(when + 0.12); o2.stop(when + 1); }
+  else if (kind === "whoosh") { o.disconnect(); const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1); n.buffer = b;
+    const f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.2; f.frequency.setValueAtTime(400, when); f.frequency.exponentialRampToValueAtTime(2400, when + 0.4); n.connect(f); f.connect(gn);
+    gn.gain.setValueAtTime(0.0001, when); gn.gain.exponentialRampToValueAtTime(0.06, when + 0.15); gn.gain.exponentialRampToValueAtTime(0.0001, when + 0.45); n.start(when); n.stop(when + 0.5); }
+}
+function music(ac, out, t0, total) {
+  // gentle 4-chord loop: C - Am - F - G, soft pad + plucked arpeggio, 96 bpm
+  const chords = [[261.6, 329.6, 392.0], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6], [196.0, 246.9, 293.7]];
+  const beat = 60 / 96, bar = beat * 4; const master = ac.createGain(); master.gain.value = 0.05; master.connect(out);
+  for (let s = 0, k = 0; s < total + bar; s += bar, k++) {
+    const ch = chords[k % 4], when = t0 + s;
+    for (const f of ch) { const o = ac.createOscillator(), gn = ac.createGain(); o.type = "triangle"; o.frequency.value = f / 2; o.connect(gn); gn.connect(master);
+      gn.gain.setValueAtTime(0.0001, when); gn.gain.linearRampToValueAtTime(0.35, when + 0.4); gn.gain.linearRampToValueAtTime(0.0001, when + bar); o.start(when); o.stop(when + bar + 0.05); }
+    for (let i = 0; i < 8; i++) { const o = ac.createOscillator(), gn = ac.createGain(), w2 = when + i * beat / 2; o.type = "sine"; o.frequency.value = ch[i % 3] * (i % 4 === 3 ? 2 : 1); o.connect(gn); gn.connect(master);
+      gn.gain.setValueAtTime(0.0001, w2); gn.gain.exponentialRampToValueAtTime(0.5, w2 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, w2 + 0.28); o.start(w2); o.stop(w2 + 0.3); }
+  }
+  // fade out at the end
+  master.gain.setValueAtTime(0.05, t0 + total - 2); master.gain.linearRampToValueAtTime(0.0001, t0 + total);
+}
+
+window.prepare = async () => { D = await load(); return { total: D.total, lines: D.lines.length, captions: D.captions.length }; };
+window.still = (t) => { D._g = 0; for (let x = Math.max(0, t - 2); x < t; x += 1 / 30) { frame(x); } frame(t); return c.toDataURL("image/jpeg", 0.88); };
+window.record = async (mime) => {
+  const ac = new AudioContext({ sampleRate: 48000 }); const dest = ac.createMediaStreamDestination();
+  const voice = ac.createGain(); voice.gain.value = 1.0; voice.connect(dest);
+  const fx = ac.createGain(); fx.gain.value = 1.0; fx.connect(dest);
+  const bufs = await Promise.all(D.lines.map(async (L) => ac.decodeAudioData(await (await fetch(`audio/${L.key}.mp3`)).arrayBuffer())));
+  const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1_600_000, audioBitsPerSecond: 128_000 });
+  rec.ondataavailable = async (e) => { if (e.data.size) { const b = new Uint8Array(await e.data.arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); await window.writeChunk(btoa(s)); } };
+  const done = new Promise((r) => (rec.onstop = r));
+  await ac.resume(); const t0 = ac.currentTime + 0.4;
+  D.lines.forEach((L, i) => { const s = ac.createBufferSource(); s.buffer = bufs[i]; s.connect(voice); s.start(t0 + L.start); });
+  sfxEvents().forEach(([k, t]) => synth(ac, fx, k, t0 + t));
+  music(ac, dest, t0, D.total);
+  D._g = 0; frame(0); rec.start(1000);
+  await new Promise((resolve) => { const tick = () => { const t = ac.currentTime - t0; frame(Math.max(0, t)); if (t >= D.total) resolve(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  rec.stop(); await done; await new Promise((r) => setTimeout(r, 1500)); return "ok";
+};
+</script></body></html>

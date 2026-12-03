@@ -61,7 +61,7 @@ logged with a reason.
 > **Try it yourself:** open the [live demo](https://docket-iq-psi.vercel.app) and press
 > **Start the 90-second demo**. No login is needed, and it works offline after the first visit.
 >
-> **Prefer to watch?** The front page has a **1:45 narrated video tour** of the real website
+> **Prefer to watch?** The front page has a **1:53 animated stick-figure video** that explains the problem and the five steps
 > (*Watch the video* in the top section). It only loads and plays when you click it. How it was
 > made: [docs/video/README.md](docs/video/README.md).
 >

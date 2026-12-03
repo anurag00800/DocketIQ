@@ -799,10 +799,11 @@ after the comparison keeps the screen and the slides identical.
 If a read-only viewer presses Start demo, that device switches to Demo mode so every step works.
 The landing page's **"Start the 90-second demo"** button opens the tour directly.
 
-**The video tour.** The front page also has a 1:45 narrated video (`web/public/video/docketiq-tour.mp4`,
-about 15 MB). It's built in `web/src/components/video-tour.tsx`: until someone clicks Play, the page
-shows only a still picture, so the video isn't even downloaded. The video is screenshots of the real
-live site, a Windows text-to-speech voice and captions, recorded by Chrome (see `docs/video/README.md`).
+**The video tour.** The front page also has a 1:53 animated stick-figure explainer (`web/public/video/docketiq-tour.mp4`,
+about 13 MB). It's built in `web/src/components/video-tour.tsx`: until someone clicks Play, the page
+shows only a still picture, so the video isn't even downloaded. Every frame is drawn in code (stick
+figures, score dial, cause-list board), with an Indian English voice (edge-tts), word-by-word captions
+and real screenshots of the live site at the end, recorded by Chrome (see `docs/video/README.md`).
 It needs internet: the offline helper (`sw.js`) doesn't save it, so a "needs internet" message
 appears if it can't load. **For the live pitch, do the real demo; the video is for visitors and
 for when the projector or laptop fails.**
