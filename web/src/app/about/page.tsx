@@ -9,6 +9,7 @@ import { compare, pitchScenario } from "@/lib/engine";
 
 export const metadata: Metadata = {
   title: "About",
+  alternates: { canonical: "/about" },
   description: "How DocketIQ works: problem, approach, architecture, what is built and what is planned, data sources and team.",
 };
 

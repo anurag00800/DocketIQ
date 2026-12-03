@@ -837,6 +837,17 @@ with links, and the team. Good to open if a judge asks "how does it all fit toge
 > offline; with internet it syncs live across devices through Supabase; if the network drops
 > mid-hearing it falls back to offline mode in under a second, so the courtroom never waits on Wi-Fi."
 
+## 12.6 Showing up on Google
+Google only lists a site after its robot has found and read it. Three small files help:
+- **`/robots.txt`** (`web/src/app/robots.ts`): "robots, you may read everything; the page list is here".
+- **`/sitemap.xml`** (`web/src/app/sitemap.ts`): the list of public pages (home, about, cause list).
+  Litigant case pages are left out on purpose.
+- **A canonical link plus site-name data** on the home page (`web/src/app/page.tsx`): "this address is the
+  official DocketIQ site", and its name is DocketIQ (also written "Docket IQ").
+
+The last step is done by a person, not code: in **Google Search Console** we prove we own the site and
+press "Request indexing". Even then Google decides the order, and it can take days.
+
 ---
 
 ---
