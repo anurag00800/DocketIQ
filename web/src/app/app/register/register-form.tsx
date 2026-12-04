@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ReasonList, ScoreRing, UrgencyChip } from "@/components/urgency";
-import { BUFFER, CASE_TYPES, COURTS, caseType, detect, formatTime, modelOf, plannedMinutes, registerCase } from "@/lib/engine";
+import { BUFFER, CASE_TYPES, COURTS, OFFENCES_FOR, caseType, detect, factorsFor, formatTime, gravityPoints, modelOf, offence, plannedMinutes, registerCase, termLabel } from "@/lib/engine";
 import type { CaseInput, CaseTypeId, CourtId, Flags } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
 import { fmtDate, hearingDate, levelLabel, roomName } from "@/lib/present";
@@ -48,6 +48,9 @@ export function RegisterForm() {
   const [flags, setFlags] = useState<Flags>(NO_FLAGS);
   const [longHearing, setLongHearing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [offenceId, setOffenceId] = useState("");
+  const [harm, setHarm] = useState<string[]>([]);
+  const [proofs, setProofs] = useState<Record<string, string>>({});
   const [celebrate, setCelebrate] = useState<null | { name: string; score: number; slot: string }>(null);
 
   const detection = useMemo(() => detect(text), [text]);
@@ -74,7 +77,11 @@ export function RegisterForm() {
     flags: { ...flags, child: flags.child || type === "juv" },
     filed: day.nextIndex,
     text: text.trim(),
-    phone: phone.replace(/D/g, "").slice(-10) || undefined,
+    phone: phone.replace(/\D/g, "").slice(-10) || undefined,
+    // Only keep an offence / facts that belong to the chosen case type.
+    offence: OFFENCES_FOR[type].includes(offenceId) ? offenceId : undefined,
+    harm: harm.filter((h) => factorsFor(type).some((f) => f.id === h)),
+    proofs,
   };
 
   // Run the real engine on a copy of today to preview the result (takes about a millisecond).
@@ -97,6 +104,8 @@ export function RegisterForm() {
     setFlags({ ...NO_FLAGS, scst: true, bpl: true });
     setFirstTime(false);
     setDeathOrLife(false);
+    setOffenceId("bns-303");
+    setHarm([]);
     setMoreOpen(true);
   }
 
@@ -237,6 +246,49 @@ export function RegisterForm() {
                 <Check checked={deathOrLife} onChange={setDeathOrLife} label="Offence punishable by death or life imprisonment" />
                 <Check checked={longHearing} onChange={setLongHearing} label={`Long hearing expected (${caseType(type).longMin} min)`} />
               </div>
+              {OFFENCES_FOR[type].length > 0 && (
+                <Field label="Offence charged (Gravity points come from the punishment the law sets)">
+                  <select value={OFFENCES_FOR[type].includes(offenceId) ? offenceId : ""} onChange={(e) => setOffenceId(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-input bg-white px-2.5 text-sm">
+                    <option value="">Not known yet</option>
+                    {OFFENCES_FOR[type].map((oid) => {
+                      const o = offence(oid)!;
+                      return (
+                        <option key={oid} value={oid}>
+                          {o.act} {o.section}: {o.label} ({o.minYears > 0 ? `${termLabel(o.minYears)} to ` : "up to "}{termLabel(o.maxYears)}) · +{gravityPoints(o)}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </Field>
+              )}
+              {factorsFor(type).length > 0 && (
+                <fieldset>
+                  <legend className="mb-1 text-sm font-medium">What happened (facts courts treat as serious)</legend>
+                  <p className="mb-2 text-xs text-muted-foreground">Each fact needs a proof. Without one it counts but is marked &quot;unverified&quot; for the registrar and judge. Who the victim is (rank, wealth) is never scored.</p>
+                  <div className="grid gap-2">
+                    {factorsFor(type).map((f) => {
+                      const on = harm.includes(f.id);
+                      return (
+                        <div key={f.id} className="rounded-lg border border-border">
+                          <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm hover:bg-secondary/60">
+                            <input type="checkbox" checked={on} className="size-4 accent-navy"
+                              onChange={(e) => setHarm((h) => (e.target.checked ? [...h, f.id] : h.filter((x) => x !== f.id)))} />
+                            <span className="flex-1">{f.label}</span>
+                            <span className="text-xs font-bold text-gold-ink">+{f.points}</span>
+                          </label>
+                          {on && (
+                            <div className="border-t border-border px-3 py-2">
+                              <Input value={proofs[f.id] ?? ""} onChange={(e) => setProofs((p) => ({ ...p, [f.id]: e.target.value }))}
+                                placeholder={`Proof: ${f.proof} (number or reference)`} className="h-9 text-sm" aria-label={`Proof for: ${f.label}`} />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
               <fieldset>
                 <legend className="mb-2 text-sm font-medium">Litigant</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

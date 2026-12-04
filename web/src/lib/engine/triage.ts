@@ -8,7 +8,11 @@
 //   juvenile +10 · domestic violence +8 · SC/ST +6 · BPL +6
 //   woman / child / senior / disability +5 (once, even if several apply)
 //   pending 12+ months: months ÷ 6 (max 12)
+//   gravity from the law's punishment for the offence charged: 4 to 20 (gravity.ts)
+//   harm: aggravating facts courts weigh (victim under 12, death, destitute…): up to 12
 //   base +6 for every legal-aid case
+// Gravity and harm only apply when the desk records an offence / facts, so the simulated
+// pitch day (which has none) keeps exactly the same numbers.
 // Score is capped at 100. Level: 45+ high, 25+ medium, otherwise low.
 //
 // NEW compared with the prototype (BNSS 2023, Section 479):
@@ -16,6 +20,7 @@
 //     (instead of one-half).
 //   • Section 479 does not apply to offences punishable by death or life imprisonment.
 
+import { HARM_CAP, gravityPoints, harmFactor, offence, termLabel } from "./gravity";
 import { caseType } from "./reference";
 import type { Bnss479, CaseInput, Level, Reason, Triage } from "./types";
 
@@ -88,7 +93,26 @@ export function triage(c: CaseInput): Triage {
   // 6. Old cases.
   if (c.ageMonths >= 12) add(`pending ${c.ageMonths} months`, Math.min(12, Math.round(c.ageMonths / 6)));
 
-  // 7. Every legal-aid case gets a small base score.
+  // 7. Gravity: how serious the LAW says the offence is (its punishment). Tells apart cases of
+  //    the same domain, e.g. POCSO section 6 (20 years to death) vs child labour (up to 2 years).
+  const o = offence(c.offence);
+  if (o) {
+    const range = o.minYears > 0 ? `${termLabel(o.minYears)} to ${termLabel(o.maxYears)}` : `up to ${termLabel(o.maxYears)}`;
+    add(`gravity: ${o.act} ${o.section}, ${o.label.toLowerCase()} (law: ${range})`, gravityPoints(o));
+  }
+
+  // 8. Harm: facts courts treat as aggravating (from the judgments we studied). Capped.
+  let harmLeft = HARM_CAP;
+  for (const id of c.harm ?? []) {
+    const f = harmFactor(id);
+    if (!f || harmLeft <= 0) continue;
+    const pts = Math.min(f.points, harmLeft);
+    harmLeft -= pts;
+    const proof = c.proofs?.[id]?.trim();
+    add(`${f.label.charAt(0).toLowerCase()}${f.label.slice(1)}${proof ? ` (proof: ${proof})` : " (unverified: no proof recorded)"}`, pts);
+  }
+
+  // 9. Every legal-aid case gets a small base score.
   add("legal-aid case (base)", 6);
 
   const raw = reasons.reduce((s, r) => s + r.points, 0);

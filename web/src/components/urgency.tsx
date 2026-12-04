@@ -45,7 +45,8 @@ export function ReasonList({ reasons }: { reasons: Reason[] }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {reasons.map((r) => (
-        <li key={r.text} className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
+        <li key={r.text} className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium",
+          r.text.includes("(unverified") ? "bg-md-soft text-md ring-1 ring-md/40" : r.text.startsWith("gravity:") ? "bg-gold-soft text-gold-ink" : "bg-secondary")}>
           {r.text}
           <span className={cn("tabular font-bold", r.points > 0 ? "text-navy" : "text-muted-foreground")}>
             {r.points > 0 ? `+${r.points}` : "0"}

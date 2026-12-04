@@ -92,6 +92,12 @@ export interface CaseInput {
   registeredDaysAgo?: number;
   /** Litigant mobile number (10 digits). Litigants look up their case with the last 4 digits. */
   phone?: string;
+  /** The offence charged (id from OFFENCES in gravity.ts). Gives Gravity points from the law's punishment. */
+  offence?: string;
+  /** Aggravating facts (ids from HARM_FACTORS in gravity.ts). */
+  harm?: string[];
+  /** Proof recorded for each fact, e.g. { "victim-under-12": "Birth cert. no. 2231/2014" }. */
+  proofs?: Record<string, string>;
 }
 
 /** One line of the "why" list: a reason and the points it added. */

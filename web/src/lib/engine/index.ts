@@ -11,3 +11,4 @@ export * from "./simulate";
 export * from "./duration";
 export * from "./csv";
 export * from "./aid";
+export * from "./gravity";

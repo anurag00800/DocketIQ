@@ -349,6 +349,26 @@ points, and every point is shown on screen as a reason.
 > 🎤 **Say to a judge:** "The score is a transparent checklist, not a black box. Every point
 > has a written reason, and the reasons always add up to the score."
 
+### NEW (Round 2): Gravity and Harm, so two cases in the same domain score differently
+File: `web/src/lib/engine/gravity.ts`. We built it after studying real judgments (`docs/SCORING_STUDY.md`).
+- **Gravity (4 to 20 points)** comes from the **law's punishment** for the offence the desk picks:
+  - punishment up to death or life → 17
+  - more than 7 years → 12
+  - more than 3 years → 8
+  - up to 3 years → 4
+  - plus 3 when the law sets a minimum of 10 years or more
+
+  Example: POCSO 6 = 20, POCSO 8 = 8, child labour = 4.
+- **Harm (up to 12 points)** comes from facts that courts treat as serious in the judgments. Examples:
+  - victim under 12: +6
+  - accused is a family member or teacher: +4
+  - the accident victim died: +6
+  - wages unpaid for 3 or more months: +4
+- **Proof:** each fact needs a proof number (a birth certificate, medical report…). Without one it shows in
+  **amber as "unverified"**, so nobody can quietly raise a score.
+- **Never scored:** who the victim is (rank, wealth, VIP). Article 14: equality before the law.
+- The simulated pitch day has no offences recorded, so **all pitch numbers stay the same** (tested).
+
 ---
 
 ## 8.3 scheduler: making the timetable (the most important part)
