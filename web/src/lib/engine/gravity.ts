@@ -119,7 +119,9 @@ export const HARM_FACTORS: HarmFactor[] = [
   { id: "child-dependant", label: "A minor child depends on this money", points: 3, proof: "Birth certificate", types: ["maint", "dv"] },
   { id: "ill-or-disabled", label: "Claimant or dependant is seriously ill or disabled", points: 3, proof: "Medical / disability certificate", types: ["maint", "mact", "bail", "undertrial"] },
   // Motor accident (from MACT and 304A judgments)
-  { id: "death", label: "The accident victim died", points: 6, proof: "Death certificate / post-mortem", types: ["mact"] },
+  // Learned from 26 motor-accident judgments: a death raised the award about 18 times (80% range 9 to 34 times), the
+  // clearest effect in the study, so it gets the per-fact maximum of 8 (docs/SCORING_STUDY.md, part 4).
+  { id: "death", label: "The accident victim died", points: 8, proof: "Death certificate / post-mortem", types: ["mact"] },
   { id: "permanent-disability", label: "Permanent disability", points: 5, proof: "Disability certificate", types: ["mact", "labour"] },
   { id: "sole-earner", label: "Victim was the family's only earner", points: 4, proof: "Income proof / affidavit", types: ["mact", "labour"] },
   // Labour (from wages / bonded labour judgments)
