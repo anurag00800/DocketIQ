@@ -20,8 +20,8 @@ import type { HearingView, Lang } from "@/lib/present";
 import { cn } from "@/lib/utils";
 
 const L = {
-  od: { title: "ଆପଣଙ୍କ ଶୁଣାଣି", date: "ତାରିଖ", time: "ସମୟ", court: "କୋର୍ଟ", adv: "ଆଇନ ସହାୟତା ଓକିଲ", bring: "ସାଙ୍ଗରେ ଆଣନ୍ତୁ", status: "ସ୍ଥିତି", listed: "ତାଲିକାଭୁକ୍ତ", held: "ଶୁଣାଣି ହୋଇଛି", adjourned: "ସ୍ଥଗିତ", later: "ପରବର୍ତ୍ତୀ ତାରିଖ", tbd: "ଶୀଘ୍ର ଜଣାଯିବ", call: "ଆଇନ ସହାୟତା ଡେସ୍କକୁ କଲ୍ କରନ୍ତୁ", sms: "SMS", gate: "ଆପଣଙ୍କ ମୋବାଇଲ୍ ନମ୍ବରର ଶେଷ 4 ଅଙ୍କ ଲେଖନ୍ତୁ", open: "ଦେଖନ୍ତୁ", nomatch: "ମେଳ ଖାଉନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।" },
-  en: { title: "Your hearing", date: "Date", time: "Time", court: "Court", adv: "Legal-aid advocate", bring: "Please bring", status: "Status", listed: "Listed", held: "Hearing held", adjourned: "Adjourned", later: "Next date", tbd: "To be assigned", call: "Call the legal-aid desk", sms: "SMS", gate: "Enter the last 4 digits of the mobile number registered with your case", open: "Show my hearing", nomatch: "That doesn't match. Please try again." },
+  od: { title: "ଆପଣଙ୍କ ଶୁଣାଣି", date: "ତାରିଖ", time: "ସମୟ", court: "କୋର୍ଟ", adv: "ଆଇନ ସହାୟତା ଓକିଲ", bring: "ସାଙ୍ଗରେ ଆଣନ୍ତୁ", status: "ସ୍ଥିତି", listed: "ତାଲିକାଭୁକ୍ତ", held: "ଶୁଣାଣି ହୋଇଛି", adjourned: "ସ୍ଥଗିତ", later: "ପରବର୍ତ୍ତୀ ତାରିଖ", tbd: "ଶୀଘ୍ର ଜଣାଯିବ", call: "ଆଇନ ସହାୟତା ଡେସ୍କକୁ କଲ୍ କରନ୍ତୁ", sms: "SMS", gate: "ଆପଣଙ୍କ ମୋବାଇଲ୍ ନମ୍ବରର ଶେଷ 4 ଅଙ୍କ ଲେଖନ୍ତୁ", open: "ଦେଖନ୍ତୁ", nomatch: "ମେଳ ଖାଉନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।", locked: "ବହୁତ ଥର ଭୁଲ ଚେଷ୍ଟା ହୋଇଛି। 15 ମିନିଟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।" },
+  en: { title: "Your hearing", date: "Date", time: "Time", court: "Court", adv: "Legal-aid advocate", bring: "Please bring", status: "Status", listed: "Listed", held: "Hearing held", adjourned: "Adjourned", later: "Next date", tbd: "To be assigned", call: "Call the legal-aid desk", sms: "SMS", gate: "Enter the last 4 digits of the mobile number registered with your case", open: "Show my hearing", nomatch: "That doesn't match. Please try again.", locked: "Too many wrong tries for this case. For safety it is locked for 15 minutes." },
 };
 
 interface CaseView {
@@ -53,6 +53,7 @@ export function LitigantView() {
   const [digits, setDigits] = useState("");
   const [view, setView] = useState<CaseView | null>(null);
   const [error, setError] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const t = L[lang];
   const od = lang === "od";
@@ -62,6 +63,7 @@ export function LitigantView() {
     if (digits.length !== 4) return;
     setBusy(true);
     setError(false);
+    setLocked(false);
     let found: CaseView | null = null;
     if (liveConfigured) {
       try {
@@ -74,7 +76,13 @@ export function LitigantView() {
             date: r.workdaysAhead ? addWorkdays(today(), r.workdaysAhead) : today(),
           };
         }
-      } catch {
+      } catch (e) {
+        // Locked after 5 wrong tries (stops anyone guessing all 10,000 combinations).
+        if (/too many attempts/i.test((e as Error)?.message ?? "")) {
+          setLocked(true);
+          setBusy(false);
+          return;
+        }
         /* offline: try this device below */
       }
     }
@@ -111,7 +119,7 @@ export function LitigantView() {
               <Input value={digits} onChange={(e) => setDigits(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoComplete="off"
                 placeholder="• • • •" className="tabular h-14 text-center text-2xl tracking-[0.6em]" autoFocus aria-label="Last 4 digits of mobile number" />
             </label>
-            {error && <p className="mt-3 rounded-xl bg-hi-soft p-3 text-sm text-hi">{t.nomatch}</p>}
+            {(error || locked) && <p className="mt-3 rounded-xl bg-hi-soft p-3 text-sm text-hi">{locked ? t.locked : t.nomatch}</p>}
             <Button type="submit" disabled={digits.length !== 4 || busy} className="diq-shine mt-4 h-12 w-full rounded-xl bg-navy text-base font-bold">{t.open}</Button>
             <p className="mt-3 text-center text-[11px] text-muted-foreground">Privacy: only your own case is shown. One-time SMS code (OTP): planned.</p>
           </motion.form>

@@ -90,8 +90,29 @@ export interface RemoteDay {
   version: number;
 }
 
-/** Load both courts' plans. Throws if the database can't be reached in time. */
+/** True once the database has the hardened load_days() (migration 0005); false = older database. */
+let hardened: boolean | null = null;
+
+const missingFunction = (e: { code?: string; message?: string }) =>
+  e.code === "PGRST202" || /could not find the function|does not exist/i.test(e.message ?? "");
+
+/**
+ * Load both courts' plans. Throws if the database can't be reached in time.
+ * With migration 0005: load_days() gives the desk/registrar the full plan and everyone else a copy
+ * with phone numbers and proof references hidden. Older database: read the table directly.
+ */
 export async function loadDays(sb: SupabaseClient): Promise<RemoteDay[]> {
+  if (hardened !== false) {
+    const { data, error } = await withTimeout(sb.rpc("load_days"), 6000, "load");
+    if (!error) {
+      hardened = true;
+      return ((data ?? []) as { court_id: string; state: DayState; version: number }[]).map((r) => ({
+        court: r.court_id as CourtId, state: r.state, version: r.version,
+      }));
+    }
+    if (!missingFunction(error)) throw error;
+    hardened = false;
+  }
   const { data, error } = await withTimeout(sb.from("day_states").select("court_id, state, version"), 6000, "load");
   if (error) throw error;
   return (data ?? []).map((r) => ({ court: r.court_id as CourtId, state: r.state as DayState, version: r.version as number }));
@@ -115,13 +136,21 @@ export async function saveDay(sb: SupabaseClient, court: CourtId, state: DayStat
   return data as number;
 }
 
-/** Listen for saves by anyone. Returns a function that stops listening. */
+/**
+ * Listen for saves by anyone. Returns a function that stops listening.
+ * Older database: the full plan arrives with each change. With migration 0005 only staff may read
+ * full plans, so everyone listens to a small "court X changed" signal and then reloads via load_days().
+ */
 export function subscribeDays(sb: SupabaseClient, onDay: (d: RemoteDay) => void, onStatus: (ok: boolean) => void): () => void {
   const channel: RealtimeChannel = sb
     .channel("day_states")
     .on("postgres_changes", { event: "*", schema: "public", table: "day_states" }, (payload) => {
+      if (hardened) return; // the signal below handles it
       const r = payload.new as { court_id?: string; state?: DayState; version?: number };
       if (r?.court_id && r.state && typeof r.version === "number") onDay({ court: r.court_id as CourtId, state: r.state, version: r.version });
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "day_signals" }, () => {
+      loadDays(sb).then((days) => days.forEach(onDay)).catch(() => {});
     })
     .subscribe((status) => onStatus(status === "SUBSCRIBED"));
   return () => {

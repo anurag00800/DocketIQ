@@ -127,9 +127,9 @@ export function parseCasesCsv(text: string, court: CourtId, nextIndex: number): 
       return false;
     };
 
-    const name = get("name");
+    const name = get("name").slice(0, 80);
     if (!name) problems.push('"name" is empty');
-    const description = get("description");
+    const description = get("description").slice(0, 2000);
     let type = get("type").toLowerCase() as CaseTypeId;
     if (type && !CASE_TYPES.some((t) => t.id === type)) {
       problems.push(`unknown type "${get("type")}" (use one of: ${CASE_TYPES.map((t) => t.id).join(", ")})`);
