@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRightLeft, CircleCheck, ExternalLink, Gavel, MessageSquareText, PauseCircle, Pin } from "lucide-react";
+import { ArrowRightLeft, CircleCheck, ExternalLink, Gavel, Mail, MessageSquareText, PauseCircle, Pin } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { ReasonList, ScoreRing, UrgencyChip } from "@/components/urgency";
 import { BUFFER, COURTS, caseType, formatTime, minutesFor, summarise } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
+import { emailNotice } from "@/lib/data/notify";
+import { isValidEmail } from "@/lib/email";
 import { ADJOURN_REASONS, caseSlug, fmtDate, hearingDate, hearingOf, levelLabel, overflowOf, roomName, smsText } from "@/lib/present";
 import type { Lang } from "@/lib/present";
 import { cn } from "@/lib/utils";
@@ -26,7 +28,7 @@ const toMinutes = (v: string) => {
 const toHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose: () => void }) {
-  const { day, outcome, pin, move, can } = useDemo();
+  const { day, outcome, pin, move, can, access } = useDemo();
   const c = caseId ? day.cases.find((x) => x.id === caseId) : undefined;
   const [lang, setLang] = useState<Lang>("od");
   const [mode, setMode] = useState<null | "held" | "adjourn" | "pin" | "move">(null);
@@ -144,6 +146,7 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
                   {smsText(day, c, lang)}
                 </motion.p>
                 <p className="mt-1 text-[11px] text-muted-foreground">Preview only. Real SMS in India needs DLT registration (planned).</p>
+                <EmailNotice key={c.id} caseId={c.id} od={smsText(day, c, "od")} en={smsText(day, c, "en")} canSend={access === "desk" || access === "registrar"} />
               </section>
 
               {/* Outcome */}
@@ -247,6 +250,41 @@ function LangToggle({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void 
           {l === "od" ? <span className="font-odia">ଓଡ଼ିଆ</span> : "EN"}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Send the same notice by EMAIL (free, through SMTP). Real staff only: the server checks the role too. */
+function EmailNotice({ caseId, od, en, canSend }: { caseId: string; od: string; en: string; canSend: boolean }) {
+  const [to, setTo] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send() {
+    const addr = to.trim();
+    if (!isValidEmail(addr)) { toast.error("Please enter one valid email address."); return; }
+    setBusy(true);
+    const r = await emailNotice(addr, caseId, od, en);
+    setBusy(false);
+    if (r.ok) { toast.success(`Notice emailed to ${addr} (Odia + English).`); setTo(""); }
+    else toast.error(r.error ?? "Email failed.");
+  }
+
+  return (
+    <div className="mt-3 rounded-2xl border border-border p-3">
+      <h4 className="flex items-center gap-1.5 text-sm font-bold"><Mail className="size-4" aria-hidden /> Email this notice</h4>
+      {canSend ? (
+        <>
+          <div className="mt-2 flex gap-2">
+            <Input type="email" inputMode="email" autoComplete="off" placeholder="family@example.com" value={to}
+              onChange={(e) => setTo(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void send(); }}
+              className="h-9" aria-label="Recipient email" />
+            <Button size="sm" className="h-9" onClick={() => void send()} disabled={busy || !to.trim()}>{busy ? "Sending…" : "Send"}</Button>
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">Sends a real email (Odia + English) through SMTP. Only send to someone who agreed to receive it. The case is simulated.</p>
+        </>
+      ) : (
+        <p className="mt-1 text-[11px] text-muted-foreground">Real emails can be sent by the legal-aid desk or registrar, signed in on Live mode.</p>
+      )}
     </div>
   );
 }

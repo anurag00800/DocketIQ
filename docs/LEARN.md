@@ -850,6 +850,46 @@ press "Request indexing". Even then Google decides the order, and it can take da
 
 ---
 
+## 12.7 Email notices (SMTP), on the `dev` branch
+
+**SMTP sends email, not SMS.** It's the system every email account uses to send mail. Real SMS in
+India needs DLT registration and costs money per message, so DocketIQ now sends the same hearing
+notice **by email**, free, in **Odia and English**.
+
+**Where:** open any hearing on the cause list. Under the SMS preview there's an **"Email this
+notice"** box. Type an email address and press **Send**.
+
+**Who can send:** only the **legal-aid desk** or the **registrar**, signed in on **Live mode**.
+Judges (viewers) and Demo mode see a short note instead. The server checks the role again, so
+nobody can skip the button and use our email account to spam people. There's also a limit of
+10 emails per person every 10 minutes.
+
+**How it travels:**
+```
+ Desk clicks Send  →  /api/notify (our server, on Vercel)
+                         1. checks the login token with Supabase
+                         2. role must be desk or registrar
+                         3. checks the email address, cleans the text
+                         4. sends through SMTP (e.g. Gmail)  →  family's inbox
+```
+
+**Files:** `web/src/app/api/notify/route.ts` (the server part), `web/src/lib/email.ts` (builds the
+email, checks addresses, with tests), `web/src/lib/data/notify.ts` (the browser part), and the box
+in `web/src/app/app/list/case-sheet.tsx`.
+
+**Setup (the team does this; secrets never go on GitHub):** put these in `web/.env.local` and in
+Vercel → Settings → Environment Variables: `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USER`,
+`SMTP_PASS`, optional `MAIL_FROM`. With Gmail: `smtp.gmail.com`, port 465, your Gmail address,
+and a Gmail **App Password** (not your normal password). Without these, the server answers
+"Email is not set up yet".
+
+**Honesty:** every email says it comes from a DocketIQ demo and that the case is simulated. Only
+send to someone who agreed to receive it.
+
+> 🎤 **Say to a judge:** "SMS needs DLT registration in India, so today we send the same Odia and
+> English notice by email through SMTP. Only the legal-aid desk or registrar can send it, and the
+> server checks that, not just the button."
+
 ---
 
 # 🧑‍🔬 PART 13: THINKING LIKE AN ENGINEER (Phase 6)
