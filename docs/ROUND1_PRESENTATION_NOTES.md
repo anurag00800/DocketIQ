@@ -54,8 +54,8 @@ women, children and undertrials.
 should already be out."** Her offence
 carries at most 3 years. Under BNSS Section 479, an undertrial who has served half the maximum
 sentence, about 547 days, is entitled to release on bond. Nobody noticed, because nobody tracks it.
-She's a simulated case, but the pattern is real: 72.6% of India's prisoners are undertrials, and
-11,448 have waited more than five years.
+She's a simulated case, but the pattern is real: in Odisha, 85% of prisoners are undertrials,
+the second highest share among India's large states, after Bihar.
 
 ## 5. Our solution (35 s)
 **"DocketIQ is decision support for the legal-aid desk and the court registry, in five steps:
