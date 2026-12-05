@@ -166,6 +166,17 @@ export function CauseList() {
         </div>
       </div>
 
+      {day.cases.some((c) => c.status === "absent") && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-md/40 bg-md-soft/50 px-4 py-2.5 text-sm" role="status">
+          <span className="font-bold text-md">Passed over (party absent), waiting:</span>
+          {day.cases.filter((c) => c.status === "absent").map((c) => (
+            <button key={c.id} type="button" onClick={() => setOpen(c.id)}
+              className="rounded-full bg-white px-3 py-1 text-xs font-semibold ring-1 ring-md/40 hover:bg-md-soft">
+              {c.name} · score {c.triage.score} · open to mark arrived
+            </button>
+          ))}
+        </div>
+      )}
       <Board day={day} clock={clock} flash={flash} highlight={highlight} showActual={showActual} onOpen={(id) => { setOpen(id); setHighlight(null); }} />
 
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">

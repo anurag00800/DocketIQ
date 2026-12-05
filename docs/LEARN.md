@@ -429,6 +429,18 @@ Real courts are messy. Two buttons handle it:
 
 ---
 
+### NEW: Party absent / Party arrived (the court's "passover")
+File: `web/src/lib/engine/replan.ts` (`partyAbsent`, `partyArrived`, `findFreeGap`), with tests in `party.test.ts`.
+- **Party absent:** the case was called and nobody came. The slot is freed, and **no other hearing moves**, because everyone else was told a time.
+- **Party arrived:**
+  1. DocketIQ finds the **earliest free gap** today with a free room and an advocate (skill-matched first), without moving anyone.
+  2. If there's no gap and the case is **High urgency (45+)**, for example someone in custody, it goes back **by urgency**, and later hearings shift a little (logged).
+  3. Otherwise it goes to the **next working day**, keeping its score.
+- If the party never comes, the registrar clicks **Adjourn (didn't come)**.
+- Every step is in the change log.
+
+> 🎤 **Say:** "A person in jail shouldn't lose their day because the jail van was late, and people who came on time shouldn't be pushed around. So a late arrival first takes a free gap; only urgent cases go back by urgency."
+
 ## 8.5 manual vs DocketIQ: a fair comparison
 
 To prove DocketIQ helps, we compare it with how lists are made **by hand today**, on the

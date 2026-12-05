@@ -20,8 +20,8 @@ import type { HearingView, Lang } from "@/lib/present";
 import { cn } from "@/lib/utils";
 
 const L = {
-  od: { title: "ଆପଣଙ୍କ ଶୁଣାଣି", date: "ତାରିଖ", time: "ସମୟ", court: "କୋର୍ଟ", adv: "ଆଇନ ସହାୟତା ଓକିଲ", bring: "ସାଙ୍ଗରେ ଆଣନ୍ତୁ", status: "ସ୍ଥିତି", listed: "ତାଲିକାଭୁକ୍ତ", held: "ଶୁଣାଣି ହୋଇଛି", adjourned: "ସ୍ଥଗିତ", later: "ପରବର୍ତ୍ତୀ ତାରିଖ", tbd: "ଶୀଘ୍ର ଜଣାଯିବ", call: "ଆଇନ ସହାୟତା ଡେସ୍କକୁ କଲ୍ କରନ୍ତୁ", sms: "SMS", gate: "ଆପଣଙ୍କ ମୋବାଇଲ୍ ନମ୍ବରର ଶେଷ 4 ଅଙ୍କ ଲେଖନ୍ତୁ", open: "ଦେଖନ୍ତୁ", nomatch: "ମେଳ ଖାଉନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।", locked: "ବହୁତ ଥର ଭୁଲ ଚେଷ୍ଟା ହୋଇଛି। 15 ମିନିଟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।" },
-  en: { title: "Your hearing", date: "Date", time: "Time", court: "Court", adv: "Legal-aid advocate", bring: "Please bring", status: "Status", listed: "Listed", held: "Hearing held", adjourned: "Adjourned", later: "Next date", tbd: "To be assigned", call: "Call the legal-aid desk", sms: "SMS", gate: "Enter the last 4 digits of the mobile number registered with your case", open: "Show my hearing", nomatch: "That doesn't match. Please try again.", locked: "Too many wrong tries for this case. For safety it is locked for 15 minutes." },
+  od: { title: "ଆପଣଙ୍କ ଶୁଣାଣି", date: "ତାରିଖ", time: "ସମୟ", court: "କୋର୍ଟ", adv: "ଆଇନ ସହାୟତା ଓକିଲ", bring: "ସାଙ୍ଗରେ ଆଣନ୍ତୁ", status: "ସ୍ଥିତି", listed: "ତାଲିକାଭୁକ୍ତ", held: "ଶୁଣାଣି ହୋଇଛି", adjourned: "ସ୍ଥଗିତ", absent: "ଆପଣଙ୍କ ମାମଲା ଡକାଯାଇଥିଲା, ଆପଣ ଉପସ୍ଥିତ ନଥିଲେ। କୋର୍ଟ କର୍ମଚାରୀଙ୍କୁ ଜଣାନ୍ତୁ।", later: "ପରବର୍ତ୍ତୀ ତାରିଖ", tbd: "ଶୀଘ୍ର ଜଣାଯିବ", call: "ଆଇନ ସହାୟତା ଡେସ୍କକୁ କଲ୍ କରନ୍ତୁ", sms: "SMS", gate: "ଆପଣଙ୍କ ମୋବାଇଲ୍ ନମ୍ବରର ଶେଷ 4 ଅଙ୍କ ଲେଖନ୍ତୁ", open: "ଦେଖନ୍ତୁ", nomatch: "ମେଳ ଖାଉନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।", locked: "ବହୁତ ଥର ଭୁଲ ଚେଷ୍ଟା ହୋଇଛି। 15 ମିନିଟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।" },
+  en: { title: "Your hearing", date: "Date", time: "Time", court: "Court", adv: "Legal-aid advocate", bring: "Please bring", status: "Status", listed: "Listed", held: "Hearing held", adjourned: "Adjourned", absent: "Your case was called while you were away. Please tell the court staff you have arrived.", later: "Next date", tbd: "To be assigned", call: "Call the legal-aid desk", sms: "SMS", gate: "Enter the last 4 digits of the mobile number registered with your case", open: "Show my hearing", nomatch: "That doesn't match. Please try again.", locked: "Too many wrong tries for this case. For safety it is locked for 15 minutes." },
 };
 
 interface CaseView {
@@ -137,7 +137,7 @@ function LitigantCard({ view, lang }: { view: CaseView; lang: Lang }) {
   const t = L[lang];
   const od = lang === "od";
   const cx = COURTS[court];
-  const status = c.status === "held" ? t.held : c.status === "adjourned" ? t.adjourned : h ? t.listed : t.later;
+  const status = c.status === "held" ? t.held : c.status === "adjourned" ? t.adjourned : c.status === "absent" ? t.absent : h ? t.listed : t.later;
 
   return (
     <motion.article

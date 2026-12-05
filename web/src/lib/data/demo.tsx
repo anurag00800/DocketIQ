@@ -22,6 +22,8 @@ import {
   diffDays,
   moveHearing as engineMove,
   overrun as engineOverrun,
+  partyAbsent as enginePartyAbsent,
+  partyArrived as enginePartyArrived,
   pinCase as enginePin,
   recordOutcome as engineOutcome,
   registerCase as engineRegister,
@@ -71,6 +73,9 @@ interface DemoApi {
   /** Judge/registrar overrides. They throw an Error with a plain-English message if refused. */
   pin: (caseId: string, reason: string, who: string) => ChangeLogEntry | undefined;
   move: (caseId: string, room: number, start: number, reason: string, who: string) => ChangeLogEntry | undefined;
+  /** Passover: the party wasn't there when called (slot freed), and later arrived (re-slotted). */
+  partyAbsent: (caseId: string) => ChangeLogEntry | undefined;
+  partyArrived: (caseId: string, at: number) => ChangeLogEntry | undefined;
   importCases: (inputs: CaseInput[]) => ChangeLogEntry | undefined;
   /** Switch between the planning table and learned (P50/P90) hearing times, and re-plan. */
   setLearned: (on: boolean) => ChangeLogEntry | undefined;
@@ -342,6 +347,15 @@ export function DemoProvider({ children, store = localStore }: { children: React
       },
       pin: (caseId, reason, who) => commit("override", (d, t) => enginePin(d, caseId, reason, who, t)),
       move: (caseId, room, start, reason, who) => commit("override", (d, t) => engineMove(d, caseId, room, start, reason, who, t)),
+      partyAbsent: (caseId) => {
+        const s = snapRef.current;
+        const h = s.days[s.court].scheduled.find((x) => x.caseId === caseId);
+        if (!h) return undefined;
+        // The case is "called" at its slot (or now, if the demo clock is already later).
+        const at = Math.max(s.clock[s.court], h.start);
+        return commit("party", (d) => enginePartyAbsent(d, caseId, at), () => at);
+      },
+      partyArrived: (caseId, at) => commit("party", (d) => enginePartyArrived(d, caseId, at), () => at),
       importCases: (inputs) => commit("register", (d, t) => engineRegisterMany(d, inputs, t)),
       setLearned: (on) => {
         const d0 = snapRef.current.days[snapRef.current.court];

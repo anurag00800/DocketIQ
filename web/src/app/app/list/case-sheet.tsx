@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRightLeft, CircleCheck, ExternalLink, Gavel, Mail, MessageSquareText, PauseCircle, Pin } from "lucide-react";
+import { ArrowRightLeft, CircleCheck, ExternalLink, Gavel, Mail, MessageSquareText, PauseCircle, Pin, UserCheck, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +28,7 @@ const toMinutes = (v: string) => {
 const toHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose: () => void }) {
-  const { day, outcome, pin, move, can, access } = useDemo();
+  const { day, clock, outcome, pin, move, partyAbsent, partyArrived, can, access } = useDemo();
   const c = caseId ? day.cases.find((x) => x.id === caseId) : undefined;
   const [lang, setLang] = useState<Lang>("od");
   const [mode, setMode] = useState<null | "held" | "adjourn" | "pin" | "move">(null);
@@ -38,6 +38,7 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
   const [who, setWho] = useState<(typeof ROLES)[number]>("Presiding judge");
   const [room, setRoom] = useState(0);
   const [time, setTime] = useState("14:00");
+  const [arrived, setArrived] = useState("");
 
   const h = c ? hearingOf(day, c.id) : undefined;
   const o = c ? overflowOf(day, c.id) : undefined;
@@ -99,7 +100,7 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl bg-secondary/60 p-4 text-sm">
                 <dt className="text-muted-foreground">Hearing</dt>
                 <dd className="font-semibold">
-                  {h ? `${formatTime(h.start)} – ${formatTime(h.end)} today` : `Rolled to ${fmtDate(hearingDate(day, c.id))} (+${o?.workdaysAhead ?? 1} working day${(o?.workdaysAhead ?? 1) > 1 ? "s" : ""})`}
+                  {c.status === "absent" ? `Passed over at ${formatTime(c.absentAt ?? clock)}: party absent, waiting` : h ? `${formatTime(h.start)} – ${formatTime(h.end)} today` : `Rolled to ${fmtDate(hearingDate(day, c.id))} (+${o?.workdaysAhead ?? 1} working day${(o?.workdaysAhead ?? 1) > 1 ? "s" : ""})`}
                 </dd>
                 <dt className="text-muted-foreground">Courtroom</dt>
                 <dd className="font-semibold">{h ? <>{roomName(day.court, h.room)} <span className="font-normal text-muted-foreground">· {COURTS[day.court].rooms[h.room].building}</span></> : "–"}</dd>
@@ -133,7 +134,7 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
                   </>
                 )}
                 <dt className="text-muted-foreground">Status</dt>
-                <dd className="font-semibold capitalize">{c.status === "listed" ? "Listed" : c.status}{c.outcomeReason ? ` · ${c.outcomeReason}` : ""}</dd>
+                <dd className="font-semibold capitalize">{c.status === "listed" ? "Listed" : c.status === "absent" ? "Party absent (passed over)" : c.status}{c.outcomeReason ? ` · ${c.outcomeReason}` : ""}</dd>
               </dl>
 
               {/* SMS preview */}
@@ -148,6 +149,37 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
                 <p className="mt-1 text-[11px] text-muted-foreground">Preview only. Real SMS in India needs DLT registration (planned).</p>
                 <EmailNotice key={c.id} caseId={c.id} od={smsText(day, c, "od")} en={smsText(day, c, "en")} canSend={access === "desk" || access === "registrar"} />
               </section>
+
+              {/* Passover: the party was absent when called */}
+              {c.status === "absent" && can("party") && (
+                <section className="rounded-2xl border border-md/40 bg-md-soft/40 p-4">
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold"><UserX className="size-4" aria-hidden /> Party absent when called</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    When they arrive, DocketIQ puts the case in the earliest free gap today without moving anyone.
+                    If there is no gap, an urgent case (score 45+) goes back by urgency, and others go to the next working day with their priority kept.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <label className="grid gap-1 text-xs font-medium">
+                      Arrived at
+                      <Input type="time" step={300} min="10:30" max="16:30" className="h-9 w-32"
+                        value={arrived || toHHMM(Math.max(clock, (c.absentAt ?? clock) + 15))}
+                        onChange={(e) => setArrived(e.target.value)} />
+                    </label>
+                    <Button className="h-9 bg-navy" onClick={() => {
+                      const at = toMinutes(arrived || toHHMM(Math.max(clock, (c.absentAt ?? clock) + 15)));
+                      if (!Number.isFinite(at)) { toast.error("Enter the arrival time."); return; }
+                      try {
+                        const e = partyArrived(c.id, at);
+                        setArrived("");
+                        if (e) toast.success(e.what.replace(`${c.id} (${c.name}): `, `${c.name}: `));
+                      } catch (err) { toast.error((err as Error).message); }
+                    }}><UserCheck aria-hidden /> Party arrived</Button>
+                    <Button variant="outline" className="h-9" onClick={() => { outcome(c.id, "adjourned", "Party absent"); toast(`${c.name}: adjourned (party absent). Logged.`); }}>
+                      <PauseCircle aria-hidden /> Adjourn (didn&apos;t come)
+                    </Button>
+                  </div>
+                </section>
+              )}
 
               {/* Outcome */}
               {h && can("outcome") && (
@@ -181,6 +213,14 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
                     <div className="flex flex-wrap gap-2">
                       <Button className="h-9 bg-ok hover:bg-ok/90" onClick={() => open("held")}><CircleCheck aria-hidden /> Hearing held</Button>
                       <Button variant="outline" className="h-9" onClick={() => open("adjourn")}><PauseCircle aria-hidden /> Adjourned…</Button>
+                      {can("party") && (
+                        <Button variant="outline" className="h-9 border-md/50 text-md hover:bg-md-soft" onClick={() => {
+                          try {
+                            const e = partyAbsent(c.id);
+                            if (e) toast(`${c.name}: party absent, slot freed. No other hearing moved. Mark "Party arrived" when they come.`);
+                          } catch (err) { toast.error((err as Error).message); }
+                        }}><UserX aria-hidden /> Party absent</Button>
+                      )}
                     </div>
                   )}
                 </section>

@@ -9,10 +9,10 @@
 // All functions here return a NEW day and leave the old one untouched, which makes
 // "before vs after" comparisons and undo easy.
 
-import { ADVOCATES, BUFFER, COURTS, DAY_END, DAY_START, LUNCH_END, LUNCH_START, TRAVEL_GAP, caseType, formatTime } from "./reference";
+import { ADVOCATES, BUFFER, COURTS, DAY_END, DAY_START, LUNCH_END, LUNCH_START, MAX_ADVOCATE_MINUTES, TRAVEL_GAP, caseType, formatTime } from "./reference";
 import { freeAt, plan } from "./scheduler";
 import type { Interval } from "./scheduler";
-import { triage } from "./triage";
+import { HIGH_AT, triage } from "./triage";
 import { buildDurationModel, plannedMinutes } from "./duration";
 import type { DurationModel } from "./duration";
 import type {
@@ -365,4 +365,121 @@ export function registerMany(day: DayState, inputs: CaseInput[], now = DAY_START
   const listed = inputs.filter((i) => after.scheduled.some((h) => h.caseId === i.id)).length;
   pushLog(after, day, "register", now, `${inputs.length} cases imported: ${listed} listed today, ${inputs.length - listed} rolled to later dates`, source);
   return after;
+}
+
+// ---------- party absent / arrived (the court's "passover") ----------
+//
+// Real courts: if a party isn't there when the case is called, the judge says "pass over" and moves on.
+// DocketIQ:
+//  • Party absent → the slot is freed. Nobody else moves (everyone else was given a time).
+//  • Party arrived → 1) the earliest free gap today with a free room and advocate (skill-matched first),
+//    without moving anyone; 2) no gap and the case is HIGH urgency (custody etc.) → put back by urgency,
+//    later hearings shift a little (logged); 3) otherwise → next working day, priority kept.
+
+/** Re-count each advocate's booked minutes after a slot is added or removed directly. */
+function recount(d: DayState): void {
+  d.advocates = plan([], d.court, { fixed: d.scheduled, absent: d.absent, travelGap: d.travelGap ? TRAVEL_GAP : 0 }).advocates;
+}
+
+/** The earliest free slot for this case from `now`, without moving any other hearing. */
+export function findFreeGap(day: DayState, caseId: string, now = DAY_START): Hearing | null {
+  const c = day.cases.find((x) => x.id === caseId);
+  if (!c) return null;
+  const dur = minutesFor(day, c);
+  const need = dur + BUFFER;
+  const skill = caseType(c.type).skill;
+  const others = day.scheduled.filter((h) => h.caseId !== caseId);
+  const gap = day.travelGap ? TRAVEL_GAP : 0;
+  const present = ADVOCATES[day.court].filter((a) => !day.absent.includes(a.name));
+  const booked = (name: string) => others.filter((h) => h.advocate === name).reduce((m, h) => m + (h.end - h.start), 0);
+  const earliest = Math.ceil(Math.max(now, DAY_START) / 5) * 5;
+  // Skill-matched advocates first (even if a little later); only then anyone free.
+  for (const skilledOnly of [true, false]) {
+    for (let t = earliest; t + need <= DAY_END; t += 5) {
+      if (t < LUNCH_END && t + need > LUNCH_START) continue;
+      for (let room = 0; room < COURTS[day.court].rooms.length; room++) {
+        const roomBusy: Interval[] = others.filter((h) => h.room === room).map((h) => [h.start, h.end + BUFFER]);
+        if (freeAt(roomBusy, t, need) !== t) continue;
+        const building = COURTS[day.court].rooms[room].building;
+        for (const a of present) {
+          if (skilledOnly && !a.skills.includes(skill)) continue;
+          if (booked(a.name) + dur > MAX_ADVOCATE_MINUTES) continue;
+          const busy: Interval[] = others
+            .filter((h) => h.advocate === a.name)
+            .map((h) =>
+              COURTS[day.court].rooms[h.room].building === building || gap === 0
+                ? ([h.start, h.end + BUFFER] as Interval)
+                : ([h.start - gap, h.end + gap] as Interval),
+            );
+          if (freeAt(busy, t, need) === t) {
+            return { caseId, room, start: t, end: t + dur, advocate: a.name, skillMatch: a.skills.includes(skill) };
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/** The party wasn't present when the case was called: free the slot. Nobody else moves. */
+export function partyAbsent(day: DayState, caseId: string, now = DAY_START): DayState {
+  const c0 = day.cases.find((x) => x.id === caseId);
+  if (!c0) throw new Error(`Unknown case ${caseId}`);
+  if (c0.status !== "listed") throw new Error("This hearing already has an outcome.");
+  if (!day.scheduled.some((h) => h.caseId === caseId)) throw new Error("This case is not listed for today.");
+  const d = clone(day);
+  const c = d.cases.find((x) => x.id === caseId)!;
+  c.status = "absent";
+  c.absentAt = now;
+  c.manualSlot = null;
+  d.scheduled = d.scheduled.filter((h) => h.caseId !== caseId);
+  recount(d);
+  pushLog(d, day, "party", now,
+    `${caseId} (${c.name}): party absent when called at ${formatTime(now)} → slot freed, no other hearing moved`,
+    "Party absent (passed over)");
+  return d;
+}
+
+/** The absent party has arrived. Free gap first; else urgent cases by urgency; else next working day. */
+export function partyArrived(day: DayState, caseId: string, now = DAY_START): DayState {
+  const c0 = day.cases.find((x) => x.id === caseId);
+  if (!c0) throw new Error(`Unknown case ${caseId}`);
+  if (c0.status !== "absent") throw new Error("This party was not marked absent.");
+  const d = clone(day);
+  const c = d.cases.find((x) => x.id === caseId)!;
+  c.status = "listed";
+  c.absentAt = undefined;
+
+  // 1. A free gap today: nobody else moves.
+  const h = findFreeGap(d, caseId, now);
+  if (h) {
+    c.manualSlot = { room: h.room, start: h.start, advocate: h.advocate };
+    d.scheduled = [...d.scheduled, h];
+    d.overflow = d.overflow.filter((o) => o.caseId !== caseId);
+    recount(d);
+    pushLog(d, day, "party", now,
+      `${caseId} (${c.name}): party arrived → free gap at ${formatTime(h.start)}, ${COURTS[day.court].rooms[h.room].name}, ${h.advocate}${h.skillMatch ? "" : " (nearest free advocate)"}; no other hearing moved`,
+      "Party arrived late");
+    return d;
+  }
+
+  // 2. No gap, but urgent (e.g. someone in custody): put it back by urgency.
+  if (c.triage.score >= HIGH_AT) {
+    const after = replanDay(d, { from: now, fixed: startedBefore(d, now) });
+    const placed = after.scheduled.find((x) => x.caseId === caseId);
+    const s = summarise(diffDays(day, after).filter((x) => x.caseId !== caseId));
+    pushLog(after, day, "party", now,
+      `${caseId} (${c.name}): party arrived, no free gap; urgent (score ${c.triage.score}) so put back by urgency → ` +
+        (placed ? `${formatTime(placed.start)}, ${COURTS[day.court].rooms[placed.room].name}` : "next working day") +
+        `; ${s.retimed} other hearings re-timed`,
+      "Party arrived late (urgent case keeps its turn)");
+    return after;
+  }
+
+  // 3. No gap, not urgent: next working day, priority kept.
+  d.overflow = [{ caseId, workdaysAhead: 1 }, ...d.overflow.filter((o) => o.caseId !== caseId)];
+  pushLog(d, day, "party", now,
+    `${caseId} (${c.name}): party arrived, no free gap today → next working day (score ${c.triage.score} kept)`,
+    "Party arrived late");
+  return d;
 }
