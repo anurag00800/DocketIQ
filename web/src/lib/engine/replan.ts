@@ -445,6 +445,10 @@ export function partyArrived(day: DayState, caseId: string, now = DAY_START): Da
   const c0 = day.cases.find((x) => x.id === caseId);
   if (!c0) throw new Error(`Unknown case ${caseId}`);
   if (c0.status !== "absent") throw new Error("This party was not marked absent.");
+  if (c0.absentAt !== undefined && now < c0.absentAt) {
+    throw new Error(`The arrival time can't be before the case was called (${formatTime(c0.absentAt)}).`);
+  }
+  if (now >= DAY_END) throw new Error("Court has closed for the day (4:30 PM). Adjourn the case instead.");
   const d = clone(day);
   const c = d.cases.find((x) => x.id === caseId)!;
   c.status = "listed";

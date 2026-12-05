@@ -71,3 +71,20 @@ describe("party arrived", () => {
     expect(() => partyArrived(d, d.scheduled[0].caseId, 700)).toThrow();
   });
 });
+
+describe("arrival time checks", () => {
+  const before = createDemoDay("BBSR");
+  const target = byStart(before)[2];
+  const absent = partyAbsent(before, target.caseId, target.start);
+  it("refuses an arrival time before the case was called", () => {
+    expect(() => partyArrived(absent, target.caseId, target.start - 5)).toThrow(/before the case was called/);
+  });
+  it("refuses an arrival after court closes (4:30 PM)", () => {
+    expect(() => partyArrived(absent, target.caseId, 990)).toThrow(/closed/);
+  });
+  it("is a pure preview: the original day is unchanged", () => {
+    const copy = JSON.stringify(absent);
+    partyArrived(absent, target.caseId, target.start + 10);
+    expect(JSON.stringify(absent)).toBe(copy);
+  });
+});

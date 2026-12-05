@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ReasonList, ScoreRing, UrgencyChip } from "@/components/urgency";
-import { BUFFER, COURTS, caseType, formatTime, minutesFor, summarise } from "@/lib/engine";
+import { BUFFER, COURTS, caseType, formatTime, minutesFor, partyArrived as previewArrival, summarise } from "@/lib/engine";
 import { useDemo } from "@/lib/data/demo";
 import { emailNotice } from "@/lib/data/notify";
 import { isValidEmail } from "@/lib/email";
@@ -28,7 +28,7 @@ const toMinutes = (v: string) => {
 const toHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose: () => void }) {
-  const { day, clock, outcome, pin, move, partyAbsent, partyArrived, can, access } = useDemo();
+  const { day, clock, outcome, pin, move, partyAbsent, can, access } = useDemo();
   const c = caseId ? day.cases.find((x) => x.id === caseId) : undefined;
   const [lang, setLang] = useState<Lang>("od");
   const [mode, setMode] = useState<null | "held" | "adjourn" | "pin" | "move">(null);
@@ -38,7 +38,6 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
   const [who, setWho] = useState<(typeof ROLES)[number]>("Presiding judge");
   const [room, setRoom] = useState(0);
   const [time, setTime] = useState("14:00");
-  const [arrived, setArrived] = useState("");
 
   const h = c ? hearingOf(day, c.id) : undefined;
   const o = c ? overflowOf(day, c.id) : undefined;
@@ -152,33 +151,7 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
 
               {/* Passover: the party was absent when called */}
               {c.status === "absent" && can("party") && (
-                <section className="rounded-2xl border border-md/40 bg-md-soft/40 p-4">
-                  <h3 className="flex items-center gap-1.5 text-sm font-bold"><UserX className="size-4" aria-hidden /> Party absent when called</h3>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    When they arrive, DocketIQ puts the case in the earliest free gap today without moving anyone.
-                    If there is no gap, an urgent case (score 45+) goes back by urgency, and others go to the next working day with their priority kept.
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-end gap-2">
-                    <label className="grid gap-1 text-xs font-medium">
-                      Arrived at
-                      <Input type="time" step={300} min="10:30" max="16:30" className="h-9 w-32"
-                        value={arrived || toHHMM(Math.max(clock, (c.absentAt ?? clock) + 15))}
-                        onChange={(e) => setArrived(e.target.value)} />
-                    </label>
-                    <Button className="h-9 bg-navy" onClick={() => {
-                      const at = toMinutes(arrived || toHHMM(Math.max(clock, (c.absentAt ?? clock) + 15)));
-                      if (!Number.isFinite(at)) { toast.error("Enter the arrival time."); return; }
-                      try {
-                        const e = partyArrived(c.id, at);
-                        setArrived("");
-                        if (e) toast.success(e.what.replace(`${c.id} (${c.name}): `, `${c.name}: `));
-                      } catch (err) { toast.error((err as Error).message); }
-                    }}><UserCheck aria-hidden /> Party arrived</Button>
-                    <Button variant="outline" className="h-9" onClick={() => { outcome(c.id, "adjourned", "Party absent"); toast(`${c.name}: adjourned (party absent). Logged.`); }}>
-                      <PauseCircle aria-hidden /> Adjourn (didn&apos;t come)
-                    </Button>
-                  </div>
-                </section>
+                <ArrivalPanel key={c.id} caseId={c.id} />
               )}
 
               {/* Outcome */}
@@ -326,5 +299,72 @@ function EmailNotice({ caseId, od, en, canSend }: { caseId: string; od: string; 
         <p className="mt-1 text-[11px] text-muted-foreground">Real emails can be sent by the legal-aid desk or registrar, signed in on Live mode.</p>
       )}
     </div>
+  );
+}
+
+/**
+ * The party has arrived: the staff member types the real arrival time, sees what DocketIQ would do
+ * (a free slot, back by urgency, or moved to the end: the next working day), and only then confirms.
+ */
+function ArrivalPanel({ caseId }: { caseId: string }) {
+  const { day, clock, outcome, partyArrived } = useDemo();
+  const c = day.cases.find((x) => x.id === caseId)!;
+  const calledAt = c.absentAt ?? clock;
+  const [arrived, setArrived] = useState(toHHMM(Math.max(clock, calledAt + 15)));
+  const at = toMinutes(arrived);
+
+  // Run the real engine on a copy of the day: nothing changes until "Confirm".
+  let preview: { kind: "gap" | "urgent" | "later"; text: string; detail: string } | { kind: "error"; text: string };
+  if (!Number.isFinite(at)) preview = { kind: "error", text: "Enter the time the party arrived." };
+  else {
+    try {
+      const after = previewArrival(day, caseId, at);
+      const placed = after.scheduled.find((x) => x.caseId === caseId);
+      const entry = after.log[0];
+      const moved = summarise(entry.changes.filter((x) => x.caseId !== caseId)).retimed;
+      if (placed && entry.what.includes("free gap")) {
+        preview = { kind: "gap", text: `Slot available: ${formatTime(placed.start)} – ${formatTime(placed.end)} · ${COURTS[day.court].rooms[placed.room].name} · ${placed.advocate}`,
+          detail: `${placed.skillMatch ? "Skill-matched advocate. " : "Nearest free advocate. "}No other hearing moves.` };
+      } else if (placed) {
+        preview = { kind: "urgent", text: `No free slot, but this case is urgent (score ${c.triage.score}): back by urgency at ${formatTime(placed.start)} · ${COURTS[day.court].rooms[placed.room].name}`,
+          detail: `${moved} other hearing${moved === 1 ? "" : "s"} will shift a little (logged).` };
+      } else {
+        preview = { kind: "later", text: "No free slot today: the case moves to the end, the next working day",
+          detail: `Its urgency score (${c.triage.score}) is kept, so it is near the top of that day's list.` };
+      }
+    } catch (err) {
+      preview = { kind: "error", text: (err as Error).message };
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-md/40 bg-md-soft/40 p-4">
+      <h3 className="flex items-center gap-1.5 text-sm font-bold"><UserX className="size-4" aria-hidden /> Party absent when called ({formatTime(calledAt)})</h3>
+      <p className="mt-0.5 text-xs text-muted-foreground">When the party arrives, enter the time. DocketIQ shows whether a slot is free before anything changes.</p>
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-xs font-medium">
+          1. Party arrived at
+          <Input type="time" step={300} min={toHHMM(calledAt)} max="16:30" className="h-9 w-32" value={arrived}
+            onChange={(e) => setArrived(e.target.value)} aria-label="Time the party arrived" />
+        </label>
+      </div>
+      <div className={cn("mt-3 rounded-xl p-3 text-sm",
+        preview.kind === "gap" ? "bg-ok-soft text-ok" : preview.kind === "error" ? "bg-hi-soft text-hi" : "bg-white text-md ring-1 ring-md/40")} aria-live="polite">
+        <p className="text-xs font-medium text-muted-foreground">2. What DocketIQ will do</p>
+        <p className="mt-0.5 font-bold">{preview.text}</p>
+        {"detail" in preview && <p className="mt-0.5 text-xs">{preview.detail}</p>}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button className="h-9 bg-navy" disabled={preview.kind === "error"} onClick={() => {
+          try {
+            const e = partyArrived(caseId, at);
+            if (e) toast.success(e.what.replace(`${c.id} (${c.name}): `, `${c.name}: `));
+          } catch (err) { toast.error((err as Error).message); }
+        }}><UserCheck aria-hidden /> 3. Confirm</Button>
+        <Button variant="outline" className="h-9" onClick={() => { outcome(caseId, "adjourned", "Party absent"); toast(`${c.name}: adjourned (party absent). Logged.`); }}>
+          <PauseCircle aria-hidden /> Adjourn (didn&apos;t come)
+        </Button>
+      </div>
+    </section>
   );
 }
