@@ -4,7 +4,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BarChart3, CalendarClock, ClipboardPen, Code2, Gauge, LogIn, PlayCircle, RefreshCcw, ShieldCheck } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarClock, ClipboardPen, Gauge, LogIn, PlayCircle, RefreshCcw, ShieldCheck } from "lucide-react";
 import { Brand, SiteFooter } from "@/components/brand";
 import { HeroBoard } from "@/components/hero-board";
 import { SignInDoors } from "@/components/sign-in-doors";
@@ -139,9 +139,6 @@ export default function Landing() {
           <Brand dark />
           <div className="flex items-center gap-2">
             <Link href="/about" className="hidden rounded-lg px-3 py-2 text-sm text-white/70 transition-colors hover:text-white sm:block">About</Link>
-            <a href="https://github.com/anurag00800/DocketIQ" className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-white/70 transition-colors hover:text-white sm:flex">
-              <Code2 className="size-4" aria-hidden /> Code
-            </a>
             <a href="#sign-in" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 whitespace-nowrap sm:px-3 text-sm font-semibold text-white/85 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white">
               <LogIn className="size-4" aria-hidden /> Sign in
             </a>
