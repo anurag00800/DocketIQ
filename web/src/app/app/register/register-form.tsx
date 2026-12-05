@@ -143,6 +143,7 @@ export function RegisterForm() {
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
+            maxLength={2000}
             placeholder="e.g. My brother has been in jail for 14 months in a theft case. Maximum punishment is 3 years…"
             className="mt-3 min-h-36 rounded-2xl border-0 bg-secondary/60 p-4 text-base leading-relaxed ring-1 ring-transparent transition focus-visible:bg-white focus-visible:ring-gold/60"
             aria-label="Describe the case in plain words"
@@ -186,10 +187,10 @@ export function RegisterForm() {
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Field label="Litigant's name">
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ramesh Majhi" className="h-10" />
+              <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ramesh Majhi" className="h-10" />
             </Field>
             <Field label="Mobile number (optional: SMS and litigant lookup)">
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="10-digit mobile" className="h-10" />
+              <Input value={phone} maxLength={14} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="10-digit mobile" className="h-10" />
             </Field>
             <Field label="Court">
               <select
@@ -279,7 +280,7 @@ export function RegisterForm() {
                           </label>
                           {on && (
                             <div className="border-t border-border px-3 py-2">
-                              <Input value={proofs[f.id] ?? ""} onChange={(e) => setProofs((p) => ({ ...p, [f.id]: e.target.value }))}
+                              <Input value={proofs[f.id] ?? ""} maxLength={100} onChange={(e) => setProofs((p) => ({ ...p, [f.id]: e.target.value }))}
                                 placeholder={`Proof: ${f.proof} (number or reference)`} className="h-9 text-sm" aria-label={`Proof for: ${f.label}`} />
                             </div>
                           )}

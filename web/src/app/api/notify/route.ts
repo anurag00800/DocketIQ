@@ -33,7 +33,20 @@ function smtpConfig() {
 
 const fail = (status: number, error: string) => Response.json({ ok: false, error }, { status });
 
+/** Only our own website may call this (blocks other sites posting from a visitor's browser). */
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true; // same-origin fetches from some browsers, and server-side calls
+  try {
+    return new URL(origin).host === new URL(request.url).host || new URL(origin).host === request.headers.get("host");
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return fail(403, "Requests from other websites are not allowed.");
+  if (Number(request.headers.get("content-length") ?? 0) > 8000) return fail(413, "Request too large.");
   const smtp = smtpConfig();
   if (!smtp) return fail(503, "Email is not set up on this server yet (SMTP settings missing).");
   if (!SUPA_URL || !SUPA_KEY) return fail(503, "Live mode is not set up, so senders can't be checked.");
@@ -50,10 +63,15 @@ export async function POST(request: Request) {
   const { data: profile } = await sb.from("profiles").select("role").eq("user_id", u.user.id).maybeSingle();
   if (profile?.role !== "desk" && profile?.role !== "registrar") return fail(403, "Only the legal-aid desk or registrar can send emails.");
 
-  // 2. Not too many, too fast.
+  // 2. Not too many, too fast. Counted in the database (notify_log, migration 0005) so the limit
+  //    survives server restarts; the in-memory count is a backup if that table doesn't exist yet.
   const now = Date.now();
   const recent = (sent.get(u.user.id) ?? []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= LIMIT) return fail(429, "Too many emails in a short time. Please wait a few minutes.");
+  const since = new Date(now - WINDOW_MS).toISOString();
+  const { count: dbCount, error: logError } = await sb
+    .from("notify_log").select("id", { count: "exact", head: true }).eq("user_id", u.user.id).gte("at", since);
+  if (!logError && (dbCount ?? 0) >= LIMIT) return fail(429, "Too many emails in a short time. Please wait a few minutes.");
 
   // 3. Check what to send.
   let body: { to?: unknown; caseId?: unknown; od?: unknown; en?: unknown };
@@ -77,5 +95,6 @@ export async function POST(request: Request) {
   }
   recent.push(now);
   sent.set(u.user.id, recent);
+  if (!logError) await sb.from("notify_log").insert({ user_id: u.user.id });
   return Response.json({ ok: true });
 }
