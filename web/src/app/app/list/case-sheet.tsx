@@ -1,6 +1,6 @@
 "use client";
 // case-sheet.tsx — the slide-over panel when you click a hearing:
-// details, reasons, SMS preview, outcome (with real minutes), and judge/registrar overrides.
+// case details (what was written at registration), reasons, SMS preview, outcome (with real minutes), and judge/registrar overrides.
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -17,6 +17,7 @@ import { isValidEmail } from "@/lib/email";
 import { ADJOURN_REASONS, caseSlug, fmtDate, hearingDate, hearingOf, levelLabel, overflowOf, roomName, smsText } from "@/lib/present";
 import type { Lang } from "@/lib/present";
 import { cn } from "@/lib/utils";
+import { CaseDetails } from "./case-details";
 
 const ROLES = ["Presiding judge", "Registrar"] as const;
 
@@ -95,6 +96,8 @@ export function CaseSheet({ caseId, onClose }: { caseId: string | null; onClose:
                   <ReasonList reasons={c.triage.reasons} />
                 </div>
               </motion.div>
+
+              <CaseDetails c={c} />
 
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl bg-secondary/60 p-4 text-sm">
                 <dt className="text-muted-foreground">Hearing</dt>
