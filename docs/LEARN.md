@@ -434,7 +434,7 @@ File: `web/src/lib/engine/replan.ts` (`partyAbsent`, `partyArrived`, `findFreeGa
 - **Party absent:** the case was called and nobody came. The slot is freed, and **no other hearing moves**, because everyone else was told a time.
 - **Party arrived:**
   1. DocketIQ finds the **earliest free gap** today with a free room and an advocate (skill-matched first), without moving anyone.
-  2. If there's no gap and the case is **High urgency (45+)**, for example someone in custody, it goes back **by urgency**, and later hearings shift a little (logged).
+  2. If there's no gap and the score is **55 or more**, for example someone in custody, it goes back **by urgency**, and later hearings shift a little (logged).
   3. Otherwise it goes to the **next working day**, keeping its score.
 - If the party never comes, the registrar clicks **Adjourn (didn't come)**.
 - Every step is in the change log.

@@ -12,7 +12,7 @@
 import { ADVOCATES, BUFFER, COURTS, DAY_END, DAY_START, LUNCH_END, LUNCH_START, MAX_ADVOCATE_MINUTES, TRAVEL_GAP, caseType, formatTime } from "./reference";
 import { freeAt, plan } from "./scheduler";
 import type { Interval } from "./scheduler";
-import { HIGH_AT, triage } from "./triage";
+import { triage } from "./triage";
 import { buildDurationModel, plannedMinutes } from "./duration";
 import type { DurationModel } from "./duration";
 import type {
@@ -373,8 +373,11 @@ export function registerMany(day: DayState, inputs: CaseInput[], now = DAY_START
 // DocketIQ:
 //  • Party absent → the slot is freed. Nobody else moves (everyone else was given a time).
 //  • Party arrived → 1) the earliest free gap today with a free room and advocate (skill-matched first),
-//    without moving anyone; 2) no gap and the case is HIGH urgency (custody etc.) → put back by urgency,
+//    without moving anyone; 2) no gap and the score is 55+ (custody etc.) → put back by urgency,
 //    later hearings shift a little (logged); 3) otherwise → next working day, priority kept.
+
+/** A late-arriving party with this score or more (e.g. someone in custody) goes back by urgency if there is no free slot. */
+export const ARRIVAL_URGENT_AT = 55;
 
 /** Re-count each advocate's booked minutes after a slot is added or removed directly. */
 function recount(d: DayState): void {
@@ -440,11 +443,15 @@ export function partyAbsent(day: DayState, caseId: string, now = DAY_START): Day
   return d;
 }
 
-/** The absent party has arrived. Free gap first; else urgent cases by urgency; else next working day. */
+/** The absent party has arrived. Free gap first; else score 55+ by urgency; else next working day. */
 export function partyArrived(day: DayState, caseId: string, now = DAY_START): DayState {
   const c0 = day.cases.find((x) => x.id === caseId);
   if (!c0) throw new Error(`Unknown case ${caseId}`);
   if (c0.status !== "absent") throw new Error("This party was not marked absent.");
+  if (c0.absentAt !== undefined && now < c0.absentAt) {
+    throw new Error(`The arrival time can't be before the case was called (${formatTime(c0.absentAt)}).`);
+  }
+  if (now >= DAY_END) throw new Error("Court has closed for the day (4:30 PM). Adjourn the case instead.");
   const d = clone(day);
   const c = d.cases.find((x) => x.id === caseId)!;
   c.status = "listed";
@@ -464,7 +471,7 @@ export function partyArrived(day: DayState, caseId: string, now = DAY_START): Da
   }
 
   // 2. No gap, but urgent (e.g. someone in custody): put it back by urgency.
-  if (c.triage.score >= HIGH_AT) {
+  if (c.triage.score >= ARRIVAL_URGENT_AT) {
     const after = replanDay(d, { from: now, fixed: startedBefore(d, now) });
     const placed = after.scheduled.find((x) => x.caseId === caseId);
     const s = summarise(diffDays(day, after).filter((x) => x.caseId !== caseId));
