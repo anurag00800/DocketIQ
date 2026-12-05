@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HIGH_AT, countDoubleBookings, createDemoDay, findFreeGap, fullDay, partyAbsent, partyArrived } from "./index";
+import { ARRIVAL_URGENT_AT, countDoubleBookings, createDemoDay, findFreeGap, fullDay, partyAbsent, partyArrived } from "./index";
 import type { DayState } from "./index";
 
 const hearing = (d: DayState, id: string) => d.scheduled.find((h) => h.caseId === id);
@@ -43,9 +43,9 @@ describe("party arrived", () => {
     expect(back.log[0].what).toContain("free gap");
   });
 
-  it("2) no gap and urgent → put back by urgency (still clash-free)", () => {
+  it("2) no gap and score 55+ → put back by urgency (still clash-free)", () => {
     const before = fullDay(); // a packed 45-case day
-    const urgent = byStart(before).find((h) => before.cases.find((c) => c.id === h.caseId)!.triage.score >= HIGH_AT)!;
+    const urgent = byStart(before).find((h) => before.cases.find((c) => c.id === h.caseId)!.triage.score >= ARRIVAL_URGENT_AT)!;
     const absent = partyAbsent(before, urgent.caseId, urgent.start);
     const late = 15 * 60 + 30; // arrives at 3:30 PM
     expect(findFreeGap(absent, urgent.caseId, late)).toBeNull(); // the packed day has no gap at 3:30 PM
@@ -54,9 +54,9 @@ describe("party arrived", () => {
     expect(countDoubleBookings(back.scheduled)).toBe(0);
   });
 
-  it("3) no gap and not urgent → next working day, priority kept", () => {
+  it("3) no gap and score under 55 → next working day, priority kept", () => {
     const before = fullDay();
-    const low = byStart(before).find((h) => before.cases.find((c) => c.id === h.caseId)!.triage.score < HIGH_AT && h.start >= 690)!;
+    const low = byStart(before).find((h) => before.cases.find((c) => c.id === h.caseId)!.triage.score < ARRIVAL_URGENT_AT && h.start >= 690)!;
     const absent = partyAbsent(before, low.caseId, low.start);
     const late = 16 * 60 + 20; // 4:20 PM: nothing fits before 4:30
     const back = partyArrived(absent, low.caseId, late);
@@ -86,5 +86,21 @@ describe("arrival time checks", () => {
     const copy = JSON.stringify(absent);
     partyArrived(absent, target.caseId, target.start + 10);
     expect(JSON.stringify(absent)).toBe(copy);
+  });
+});
+
+describe("late-arrival urgency threshold is 55", () => {
+  it("a case scoring 45–54 with no free slot goes to the next working day, not back by urgency", () => {
+    const before = fullDay();
+    const mid = byStart(before).find((h) => {
+      const s = before.cases.find((c) => c.id === h.caseId)!.triage.score;
+      return s >= 45 && s < ARRIVAL_URGENT_AT;
+    });
+    if (!mid) return; // no such case in this simulated day
+    const absent = partyAbsent(before, mid.caseId, mid.start);
+    const late = 16 * 60 + 20;
+    expect(findFreeGap(absent, mid.caseId, late)).toBeNull();
+    const back = partyArrived(absent, mid.caseId, late);
+    expect(back.overflow[0]).toEqual({ caseId: mid.caseId, workdaysAhead: 1 });
   });
 });

@@ -326,7 +326,7 @@ function ArrivalPanel({ caseId }: { caseId: string }) {
         preview = { kind: "gap", text: `Slot available: ${formatTime(placed.start)} – ${formatTime(placed.end)} · ${COURTS[day.court].rooms[placed.room].name} · ${placed.advocate}`,
           detail: `${placed.skillMatch ? "Skill-matched advocate. " : "Nearest free advocate. "}No other hearing moves.` };
       } else if (placed) {
-        preview = { kind: "urgent", text: `No free slot, but this case is urgent (score ${c.triage.score}): back by urgency at ${formatTime(placed.start)} · ${COURTS[day.court].rooms[placed.room].name}`,
+        preview = { kind: "urgent", text: `No free slot, but this case is urgent (score ${c.triage.score}, 55 or more): back by urgency at ${formatTime(placed.start)} · ${COURTS[day.court].rooms[placed.room].name}`,
           detail: `${moved} other hearing${moved === 1 ? "" : "s"} will shift a little (logged).` };
       } else {
         preview = { kind: "later", text: "No free slot today: the case moves to the end, the next working day",
