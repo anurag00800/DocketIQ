@@ -429,6 +429,20 @@ Real courts are messy. Two buttons handle it:
 
 ---
 
+### NEW: Case details for the judge
+Click any hearing on the cause list. The panel now starts with **Case details**:
+- **What happened**: the exact words the legal-aid desk typed at registration (shown as a quote).
+- The offence charged (Act, section, the law's maximum punishment), custody days, maximum sentence,
+  first-time offender, how long the case has been pending, and the litigant's category (SC/ST, BPL, woman…).
+- The facts recorded at registration, each with its proof note, or "Unverified: no proof recorded".
+
+It only shows what was recorded; it changes nothing. The 45 simulated cases have no typed description,
+so the panel says so honestly and shows the recorded facts instead.
+Code: `web/src/app/app/list/case-details.tsx`, used in `case-sheet.tsx`.
+
+> 🎤 **If a judge asks "how do I know what the case is about?"**: "Click the case. The first thing you
+> see is what the litigant told the legal-aid desk, in their words, with the offence and the facts."
+
 ### NEW: Party absent / Party arrived (the court's "passover")
 File: `web/src/lib/engine/replan.ts` (`partyAbsent`, `partyArrived`, `findFreeGap`), with tests in `party.test.ts`.
 - **Party absent:** the case was called and nobody came. The slot is freed, and **no other hearing moves**, because everyone else was told a time.
