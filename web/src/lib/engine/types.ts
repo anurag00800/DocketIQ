@@ -125,7 +125,8 @@ export interface Triage {
   bnss479Excluded: boolean;
 }
 
-export type CaseStatus = "listed" | "held" | "adjourned";
+/** "absent" = the party was not present when the case was called (passed over); waiting to see if they arrive. */
+export type CaseStatus = "listed" | "held" | "adjourned" | "absent";
 
 /** A case as stored in the day: input + triage result + status. */
 export interface CaseRecord extends CaseInput {
@@ -139,6 +140,8 @@ export interface CaseRecord extends CaseInput {
   actualMinutes?: number;
   /** Minutes that were planned when the outcome was recorded (for planned vs actual). */
   plannedAtOutcome?: number;
+  /** Court minute when the party was marked absent (passed over). */
+  absentAt?: number;
   /** Reason given when adjourned. */
   outcomeReason?: string;
   /** A slot fixed by the judge/registrar ("Move"). Re-plans keep it unless its advocate is absent. */
@@ -210,6 +213,7 @@ export type ChangeKind =
   | "outcome"
   | "override"
   | "setting"
+  | "party"
   | "reset";
 
 export interface ChangeLogEntry {

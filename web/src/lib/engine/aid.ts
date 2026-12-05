@@ -64,7 +64,7 @@ export function aidStats(day: DayState): AidStats {
     registered: day.cases.length,
     advocateAssigned: day.cases.filter((c) => today.has(c.id)).length,
     firstHearingToday: day.cases.filter((c) => today.has(c.id)).length,
-    outcomes: day.cases.filter((c) => c.status !== "listed").length,
+    outcomes: day.cases.filter((c) => c.status === "held" || c.status === "adjourned").length,
     held: day.cases.filter((c) => c.status === "held").length,
     adjourned: day.cases.filter((c) => c.status === "adjourned").length,
     adjournReasons: [...reasons.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
